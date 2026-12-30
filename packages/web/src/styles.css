@@ -139,3 +139,17 @@ a.btn.ghost { background: transparent; }
 .ycard .ybag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--card-w) * 0.7); opacity: 0.18; font-weight: 800; }
 .card.small.ycard { font-size: 11px; }
 .carteira b { color: var(--gold); }
+
+/* Player aid */
+.help-btn { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-weight: 800; font-size: 18px; line-height: 1; border: 2px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; flex: none; }
+.help-btn:hover { background: #ffffff18; }
+.modal.help { max-width: 640px; }
+.modal.help h3 { margin: 16px 0 6px; font-size: 15px; color: var(--gold); }
+.modal.help dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; }
+.modal.help dt { font-weight: 700; }
+.modal.help dd { margin: 0; }
+.modal.help ul.plain { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px; }
+@media (max-width: 480px) {
+  .modal.help dl { grid-template-columns: 1fr; gap: 0; }
+  .modal.help dd { margin-bottom: 8px; }
+}

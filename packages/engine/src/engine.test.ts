@@ -198,30 +198,47 @@ describe('Capitalizar, Liquidar e Imposto', () => {
       id: 91, team: 0, suit: 'E',
       cards: [...hand('E', [5, 10, 100, 200, 500, 1000]), c('E', 'X')],
     });
+    expect(meetsLiquidar(s, 0)).toBe(false); // em 2 jogadores o Fundo não basta, é preciso outro Completo
+    s.melds.pop();
+    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 100, 200, 500, 1000]) });
     expect(meetsLiquidar(s, 0)).toBe(true);
     const r = applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] });
     expect(r.ok).toBe(true);
     const t = (r as { state: GameState }).state;
     expect(t.phase).toBe('roundOver');
     const team0 = t.roundResult!.teams[0]!;
-    expect(team0.completos).toBe(1);
-    expect(team0.fundos).toBe(1);
+    expect(team0.completos).toBe(2);
+    expect(team0.fundos).toBe(0);
     expect(team0.liquidar).toBe(50);
     expect(team0.noDividend).toBe(0);
   });
 
-  it.each([2, 3] as const)('%i jogadores: Completo + Completo ou Fundo libera, Completo + jogo comum não', (players) => {
-    const s = newGame(defaultConfig(players), 5);
+  it('2 jogadores: perfeito + outro Completo libera; perfeito + Fundo ou jogo comum não', () => {
+    const s = newGame(defaultConfig(2), 5);
     const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 50, 100, 200, 500]) });
     s.melds.push(completo(1, 'D'));
     expect(meetsLiquidar(s, 0)).toBe(false);
     s.melds.push({ id: 2, team: 0, suit: 'E', cards: hand('E', [5, 10, 20]) });
     expect(meetsLiquidar(s, 0)).toBe(false); // jogo comum não conta
     s.melds.push({ id: 3, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
-    expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Fundo
+    expect(meetsLiquidar(s, 0)).toBe(false); // Fundo não basta em 2 jogadores
     s.melds.pop();
     s.melds.push(completo(4, 'R'));
-    expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Completo
+    expect(meetsLiquidar(s, 0)).toBe(true);
+  });
+
+  it('3 jogadores: perfeito + Completo ou Fundo libera, jogo comum não', () => {
+    const s = newGame(defaultConfig(3), 5);
+    const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 50, 100, 200, 500]) });
+    s.melds.push(completo(1, 'D'));
+    expect(meetsLiquidar(s, 0)).toBe(false);
+    s.melds.push({ id: 2, team: 0, suit: 'E', cards: hand('E', [5, 10, 20]) });
+    expect(meetsLiquidar(s, 0)).toBe(false);
+    s.melds.push({ id: 3, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
+    expect(meetsLiquidar(s, 0)).toBe(true); // perfeito + Fundo
+    s.melds.pop();
+    s.melds.push(completo(4, 'R'));
+    expect(meetsLiquidar(s, 0)).toBe(true); // perfeito + Completo
   });
 
   it('4 em dupla: Completo perfeito mais 2 Investimentos, somando a dupla', () => {
@@ -238,10 +255,17 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(meetsLiquidar(s, 0)).toBe(false); // jogo comum não conta
   });
 
-  it('4 individual: basta 1 Completo perfeito', () => {
+  it('4 individual: 1 Completo (não precisa ser perfeito) + 1 Investimento', () => {
     const s = newGame(defaultConfig(4), 3);
     s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
-    expect(meetsLiquidar(s, 0)).toBe(true);
+    expect(meetsLiquidar(s, 0)).toBe(false); // sozinho não basta
+    s.melds.push({ id: 2, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
+    expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Fundo
+    s.melds = [
+      { id: 3, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 100, 200, 500, 1000]) }, // Completo sem o 50
+      { id: 4, team: 0, suit: 'R', cards: hand('R', [5, 10, 20, 100, 200, 500, 1000]) },
+    ];
+    expect(meetsLiquidar(s, 0)).toBe(true); // não exige perfeito
   });
 
   it('Imposto avança ao terminar o turno com 14 ou mais cartas', () => {
@@ -346,6 +370,7 @@ describe('Liquidar perfeito, tamanho e Carteira', () => {
     s2.carteira = ['L', 'R'];
     s2.melds.push({ id: 1, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
     s2.melds.push({ id: 2, team: 0, suit: 'E', cards: perfeito });
+    s2.melds.push({ id: 3, team: 0, suit: 'R', cards: hand('R', [5, 10, 20, 100, 200, 500, 1000]) }); // 2 jogadores exige 2 Completos
     expect(fim(s2)!.teams[0]!.carteira).toBe(25);
   });
 

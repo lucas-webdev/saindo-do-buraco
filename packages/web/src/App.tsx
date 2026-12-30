@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, newGame, nextRound, sizeBonus, teamCount, teamOf,
+  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
   TAX_PENALTY, TAX_THRESHOLD,
 } from '@saindo/engine';
 import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
@@ -128,10 +128,63 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
           <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa. O Coringa só vale na própria moeda.</li>
           <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100), com bônus de tamanho a partir de 8 cartas. Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
           <li>Carteira secreta: você recebe uma moeda em segredo. Completo nela rende +50 e Fundo +25 no fim da rodada.</li>
-          <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas com 1 Completo perfeito (as 4 obrigatórias) mais outro Investimento (em dupla, mais 2; no 4 individual, só o perfeito).</li>
+          <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas e cumprir o requisito do modo. 2 jogadores: Completo perfeito + 1 Completo. 3 jogadores: Completo perfeito + 1 Investimento. 4 individual: 1 Completo + 1 Investimento. 4 em dupla: Completo perfeito + 2 Investimentos.</li>
           <li>Imposto: ficar com 14 ou mais cartas, ao lixar o Mercado inteiro ou ao terminar o turno, avança sua carta de Imposto (uma vez por turno).</li>
         </ul>
       </details>
+    </div>
+  );
+}
+
+/** Texto do requisito de Liquidar do modo, a partir da mesma regra que o motor usa. */
+function liquidarText(cfg: Config): string {
+  const r = liquidarRule(cfg);
+  const first = r.perfeito ? '1 Completo perfeito' : '1 Completo';
+  const moreCompletos = r.completos - 1;
+  const moreOthers = r.investimentos - r.completos;
+  const parts: string[] = [];
+  if (moreCompletos > 0) parts.push(`${moreCompletos} Completo${moreCompletos > 1 ? 's' : ''}`);
+  if (moreOthers > 0) parts.push(`${moreOthers} Investimento${moreOthers > 1 ? 's' : ''} (Completo ou Fundo)`);
+  return parts.length ? `${first} e mais ${parts.join(' e ')}` : first;
+}
+
+function modeName(cfg: Config) {
+  return cfg.players === 4 ? (cfg.teams ? '4 jogadores em dupla' : '4 jogadores individual') : `${cfg.players} jogadores`;
+}
+
+function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal help" role="dialog" aria-modal="true" aria-label="Ajuda do jogo" onClick={(e) => e.stopPropagation()}>
+        <button className="close" aria-label="Fechar ajuda" onClick={onClose}>×</button>
+        <h2>Ajuda rápida</h2>
+
+        <h3>Como acaba</h3>
+        <ul className="plain">
+          <li><b>Liquidar ({modeName(cfg)}):</b> com os Dividendos já usados, quem ficar sem cartas encerra a rodada se o time tiver {liquidarText(cfg)}. Vale +50.</li>
+          <li><b>Monte acabou:</b> a rodada termina sem Liquidar.</li>
+          <li><b>Fim de jogo:</b> ao fim da rodada em que algum time chega a {cfg.target} pontos ou mais, vence quem tiver a maior pontuação.</li>
+        </ul>
+
+        <h3>Nomenclatura</h3>
+        <dl>
+          <dt>Moeda</dt><dd>O naipe da carta: Real, Dólar, Euro, Libra ou Iene.</dd>
+          <dt>Obrigatórias</dt><dd>As cartas 5, 10, 20 e 50 (marcadas com estrela). Abrir uma moeda pela primeira vez exige uma delas ou um Coringa.</dd>
+          <dt>Coringa</dt><dd>Vale só na própria moeda e no máximo 1 por jogo.</dd>
+          <dt>Jogo</dt><dd>3 ou mais cartas da mesma moeda, sem valor repetido.</dd>
+          <dt>Investimento Completo</dt><dd>Jogo de 7+ cartas com 3+ obrigatórias. Vale +100.</dd>
+          <dt>Completo perfeito</dt><dd>Completo com as 4 obrigatórias naturais (5, 10, 20 e 50). O Coringa não conta.</dd>
+          <dt>Fundo Emergencial</dt><dd>Jogo de 7+ cartas com exatamente 2 obrigatórias e o Coringa. Vale +50. Ao receber a obrigatória que falta, vira Completo.</dd>
+          <dt>Bônus de tamanho</dt><dd>Só no Completo: 8 cartas +20, 9 +40, 10 +70, 11 +100.</dd>
+          <dt>Carteira</dt><dd>Moeda secreta do seu time. No fim da rodada: Completo nela +50, só Fundo +25.</dd>
+          <dt>Mercado</dt><dd>A pilha de descarte. <b>Lixar 1</b> pega o topo (precisa usar na hora). <b>Lixar tudo</b> pega a pilha inteira.</dd>
+          <dt>Dividendo</dt><dd>Reserva de 10 cartas, à vista na mesa. Quem fica sem cartas <b>Capitaliza</b>: pega um Dividendo e segue jogando. Sem Dividendo: −25.</dd>
+          <dt>Imposto</dt><dd>Ficar com {TAX_THRESHOLD} ou mais cartas, ao lixar tudo ou ao terminar o turno, avança sua carta (0, −5, −15, −30, −50, −75).</dd>
+        </dl>
+
+        <h3>Pontuação da rodada</h3>
+        <p className="sub">Completo +100 · Fundo +50 · carta na mesa +5 · bônus de tamanho · Carteira · Liquidar +50 · carta na mão −5 · sem Dividendo −25 · Imposto.</p>
+      </div>
     </div>
   );
 }
@@ -189,6 +242,7 @@ export function App() {
   const [error, setError] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [summaryOpen, setSummaryOpen] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const start = (c: Config) => {
     setCfg(c);
@@ -261,6 +315,7 @@ export function App() {
           ))}
           <span className="goal">meta {s.config.target}</span>
         </div>
+        <button className="help-btn" aria-label="Abrir ajuda" title="Ajuda: nomenclatura e fim de jogo" onClick={() => setHelpOpen(true)}>?</button>
         {s.phase === 'gameOver'
           ? <a className="btn ghost" href={HUB_URL}>Página inicial</a>
           : <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>}
@@ -364,6 +419,8 @@ export function App() {
           <button disabled={selected.length === 0} onClick={() => setSelected([])}>Limpar seleção</button>
         </div>
       </section>
+
+      {helpOpen && <HelpModal cfg={s.config} onClose={() => setHelpOpen(false)} />}
 
       {(s.phase === 'roundOver' || (s.phase === 'gameOver' && summaryOpen)) && s.roundResult && (
         <RoundSummary s={s}

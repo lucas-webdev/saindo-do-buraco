@@ -55,13 +55,32 @@ export function teamMelds(s: GameState, team: number) {
   return s.melds.filter((m) => m.team === team);
 }
 
+/** Requisito mínimo para Liquidar em cada modo (somando os jogos do time). */
+export interface LiquidarRule {
+  /** exige um Completo perfeito (as 4 obrigatórias naturais) */
+  perfeito: boolean;
+  /** mínimo de Completos (perfeito incluso) */
+  completos: number;
+  /** mínimo de Investimentos no total (Completo ou Fundo Emergencial) */
+  investimentos: number;
+}
+
+export function liquidarRule(cfg: Config): LiquidarRule {
+  if (cfg.players === 2) return { perfeito: true, completos: 2, investimentos: 2 }; // perfeito + 1 Completo
+  if (cfg.players === 3) return { perfeito: true, completos: 1, investimentos: 2 }; // perfeito + 1 Investimento
+  if (cfg.teams) return { perfeito: true, completos: 1, investimentos: 3 }; // dupla: perfeito + 2 Investimentos
+  return { perfeito: false, completos: 1, investimentos: 2 }; // 4 individual: 1 Completo + 1 Investimento
+}
+
 export function meetsLiquidar(s: GameState, team: number): boolean {
   const melds = teamMelds(s, team);
-  const invest = melds.filter((m) => classify(m.cards) !== 'none').length;
-  // 1 Completo perfeito (4 obrigatórias) mais Investimentos extras: 0 no 4 individual,
-  // 1 em 2 e 3 jogadores, 2 no 4 em dupla (somando a dupla)
-  const extra = s.config.players === 4 ? (s.config.teams ? 2 : 0) : 1;
-  return melds.some((m) => isPerfeito(m.cards)) && invest >= 1 + extra;
+  const kinds = melds.map((m) => classify(m.cards));
+  const rule = liquidarRule(s.config);
+  return (
+    (!rule.perfeito || melds.some((m) => isPerfeito(m.cards))) &&
+    kinds.filter((k) => k === 'completo').length >= rule.completos &&
+    kinds.filter((k) => k !== 'none').length >= rule.investimentos
+  );
 }
 
 /** A carta pode ser usada agora (abrir moeda ou adicionar a jogo do time)? */
