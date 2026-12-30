@@ -1,6 +1,7 @@
 import type { Action, Card, GameState, Meld, Suit } from './types';
 import { SUITS, TAX_THRESHOLD, isCoringa, isMandatory } from './deck';
 import { applyAction, canUseCard, findPlayUsing, teamMelds, teamOf } from './game';
+import { isPerfeito } from './meld';
 
 const ok = (s: GameState, a: Action) => applyAction(s, a).ok;
 
@@ -108,7 +109,7 @@ function medioAction(s: GameState): Action {
     // 2) Lixar tudo: pilha pequena, rica em cartas úteis e sem estourar o limite de Imposto
     const pile = s.market;
     let all: number | null = null;
-    if (pile.length > 0 && pile.length <= 5 && hand.length + pile.length < TAX_THRESHOLD - 4) {
+    if (pile.length > 0 && pile.length <= 6 && hand.length + pile.length <= TAX_THRESHOLD - 3) {
       const v = pile.reduce((n, c) => n + usefulness(s, p, c, hand), 0);
       if (v >= 9) all = v;
     }
@@ -126,19 +127,24 @@ function medioAction(s: GameState): Action {
   const order = myMelds.slice().sort((a, b) => b.cards.length - a.cards.length);
   for (const meld of order) {
     const obrig = meld.cards.filter(isMandatory).length;
-    for (const c of distinctByValue(hand)) {
-      if (fitsMeld(c, meld)) candidates.push({ type: 'add', meldId: meld.id, cardIds: [c.id] });
-    }
+    const addables = distinctByValue(hand).filter((c) => fitsMeld(c, meld));
+    // obrigatórias primeiro: o Completo perfeito (5, 10, 20, 50 naturais) é o que libera o Liquidar
+    addables.sort((a, b) => Number(isMandatory(b)) - Number(isMandatory(a)));
+    for (const c of addables) candidates.push({ type: 'add', meldId: meld.id, cardIds: [c.id] });
     const x = hand.find((c) => isCoringa(c) && c.suit === meld.suit);
     // Coringa só entra para fechar um Fundo (2 obrigatórias, 6 naturais) ou com a mão pesada
-    if (x && fitsMeld(x, meld) && ((obrig === 2 && meld.cards.length >= 6) || (bigHand && meld.cards.length >= 4))) {
+    if (x && fitsMeld(x, meld) && ((obrig === 2 && meld.cards.length >= 6) || (bigHand && meld.cards.length >= 4) || (obrig >= 4 && meld.cards.length >= 10))) {
       candidates.push({ type: 'add', meldId: meld.id, cardIds: [x.id] });
     }
   }
 
   // 2) Abrir jogos: um jogo grande por moeda; um segundo só se sobrar muita carta
   // a moeda da Carteira secreta vem primeiro
-  const suitOrder = [...SUITS].sort((a, b) => Number(b === s.carteira[team]) - Number(a === s.carteira[team]));
+  // depois, a moeda com mais obrigatórias naturais em mãos (caminho do Completo perfeito)
+  const mandN = (su: Suit) => distinctByValue(hand.filter((c) => c.suit === su)).filter(isMandatory).length;
+  const hasPerfeito = myMelds.some((m) => isPerfeito(m.cards));
+  const suitOrder = [...SUITS].sort((a, b) =>
+    Number(b === s.carteira[team]) - Number(a === s.carteira[team]) || (hasPerfeito ? 0 : mandN(b) - mandN(a)));
   for (const su of suitOrder) {
     const naturals = distinctByValue(hand.filter((c) => c.suit === su));
     const alreadyHas = myMelds.some((m) => m.suit === su);
@@ -171,6 +177,7 @@ function medioAction(s: GameState): Action {
     if (mine.length > 0 && mine.every((m) => m.cards.some((x) => x.value === c.value))) v -= 30; // carta morta
     if (feedsOpponent(s, c, team)) v += 40;
     if (c.suit === s.carteira[team]) v += 6; // segura as cartas da Carteira
+    if (!hasPerfeito && isMandatory(c)) v += 6; // sem perfeito ainda, obrigatórias valem mais
     return v;
   };
   const sorted = hand.slice().sort((a, b) => keep(a) - keep(b));
