@@ -187,6 +187,20 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(team0.noDividend).toBe(0);
   });
 
+  it.each([2, 3])('%i jogadores: Completo + Completo ou Fundo libera, Completo + jogo comum não', (players) => {
+    const s = newGame(defaultConfig(players), 5);
+    const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 100, 200, 500, 1000]) });
+    s.melds.push(completo(1, 'D'));
+    expect(meetsLiquidar(s, 0)).toBe(false);
+    s.melds.push({ id: 2, team: 0, suit: 'E', cards: hand('E', [5, 10, 20]) });
+    expect(meetsLiquidar(s, 0)).toBe(false); // jogo comum não conta
+    s.melds.push({ id: 3, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
+    expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Fundo
+    s.melds.pop();
+    s.melds.push(completo(4, 'R'));
+    expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Completo
+  });
+
   it('4 individual: basta 1 Completo', () => {
     const s = newGame(defaultConfig(4), 3);
     s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });

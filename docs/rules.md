@@ -77,8 +77,8 @@ e encerrar a rodada, desde que cumpra a condição mínima:
 
 | Modo | Condição |
 |---|---|
-| 2 jogadores | 1 Investimento Completo e mais 1 qualquer |
-| 3 jogadores | 1 Investimento Completo e mais 1 qualquer |
+| 2 jogadores | 1 Investimento Completo e mais 1 Investimento (Completo ou Fundo Emergencial) |
+| 3 jogadores | 1 Investimento Completo e mais 1 Investimento (Completo ou Fundo Emergencial) |
 | 4 individual | 1 Investimento Completo |
 | 4 em dupla | 1 Investimento Completo e mais 1 qualquer (somando a dupla) |
 
