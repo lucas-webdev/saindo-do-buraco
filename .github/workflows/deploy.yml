@@ -16,9 +16,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -48,6 +48,7 @@ jobs:
           lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$FTP_SERVER" <<SCRIPT
           set ftp:ssl-force true
           set ssl:verify-certificate no
+          mkdir -p -f "$FTP_DIR"
           mirror --reverse --delete --verbose --parallel=3 packages/web/dist/ "$FTP_DIR"
           quit
           SCRIPT
