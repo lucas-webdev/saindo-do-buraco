@@ -48,7 +48,10 @@ jobs:
           lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$FTP_SERVER" <<SCRIPT
           set ftp:ssl-force true
           set ssl:verify-certificate no
-          mkdir -p -f "$FTP_DIR"
+          pwd
+          cls -l /
+          mkdir -p "$FTP_DIR"
+          cls -l "$FTP_DIR"
           mirror --reverse --delete --verbose --parallel=3 packages/web/dist/ "$FTP_DIR"
           quit
           SCRIPT
