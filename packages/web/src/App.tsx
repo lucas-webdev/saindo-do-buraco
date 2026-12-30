@@ -128,7 +128,7 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
           <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa. O Coringa só vale na própria moeda.</li>
           <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100), com bônus de tamanho a partir de 8 cartas. Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
           <li>Carteira secreta: você recebe uma moeda em segredo. Completo nela rende +50 e Fundo +25 no fim da rodada.</li>
-          <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas com 1 Completo perfeito (as 4 obrigatórias) mais outro Investimento.</li>
+          <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas com 1 Completo perfeito (as 4 obrigatórias) mais outro Investimento (em dupla, mais 2; no 4 individual, só o perfeito).</li>
           <li>Imposto: ficar com 14 ou mais cartas, ao lixar o Mercado inteiro ou ao terminar o turno, avança sua carta de Imposto (uma vez por turno).</li>
         </ul>
       </details>

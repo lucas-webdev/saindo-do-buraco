@@ -58,9 +58,10 @@ export function teamMelds(s: GameState, team: number) {
 export function meetsLiquidar(s: GameState, team: number): boolean {
   const melds = teamMelds(s, team);
   const invest = melds.filter((m) => classify(m.cards) !== 'none').length;
-  const needsExtra = !(s.config.players === 4 && !s.config.teams);
-  // precisa de 1 Completo perfeito (4 obrigatórias) e, fora do 4 individual, de mais 1 Investimento
-  return melds.some((m) => isPerfeito(m.cards)) && (!needsExtra || invest >= 2);
+  // 1 Completo perfeito (4 obrigatórias) mais Investimentos extras: 0 no 4 individual,
+  // 1 em 2 e 3 jogadores, 2 no 4 em dupla (somando a dupla)
+  const extra = s.config.players === 4 ? (s.config.teams ? 2 : 0) : 1;
+  return melds.some((m) => isPerfeito(m.cards)) && invest >= 1 + extra;
 }
 
 /** A carta pode ser usada agora (abrir moeda ou adicionar a jogo do time)? */

@@ -88,7 +88,7 @@ e encerrar a rodada, desde que cumpra a condição mínima:
 | 2 jogadores | 1 Completo perfeito e mais 1 Investimento (Completo ou Fundo Emergencial) |
 | 3 jogadores | 1 Completo perfeito e mais 1 Investimento (Completo ou Fundo Emergencial) |
 | 4 individual | 1 Completo perfeito |
-| 4 em dupla | 1 Completo perfeito e mais 1 Investimento (somando a dupla) |
+| 4 em dupla | 1 Completo perfeito e mais 2 Investimentos, Completo ou Fundo Emergencial (somando a dupla) |
 
 Se o monte de compra acabar, a rodada termina sem Liquidar.
 

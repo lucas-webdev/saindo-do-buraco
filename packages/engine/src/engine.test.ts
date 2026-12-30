@@ -224,6 +224,20 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Completo
   });
 
+  it('4 em dupla: Completo perfeito mais 2 Investimentos, somando a dupla', () => {
+    const s = newGame(defaultConfig(4, true), 3);
+    const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 50, 100, 200, 500]) });
+    s.melds.push(completo(1, 'D'));
+    expect(meetsLiquidar(s, 0)).toBe(false); // só o perfeito
+    s.melds.push(completo(2, 'E'));
+    expect(meetsLiquidar(s, 0)).toBe(false); // perfeito + 1 Investimento ainda não basta
+    s.melds.push({ id: 3, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
+    expect(meetsLiquidar(s, 0)).toBe(true); // perfeito + Completo + Fundo
+    s.melds.pop();
+    s.melds.push({ id: 4, team: 0, suit: 'L', cards: hand('L', [5, 10, 20]) });
+    expect(meetsLiquidar(s, 0)).toBe(false); // jogo comum não conta
+  });
+
   it('4 individual: basta 1 Completo perfeito', () => {
     const s = newGame(defaultConfig(4), 3);
     s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
