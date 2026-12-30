@@ -125,6 +125,38 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(t.phase).toBe('play');
   });
 
+  it('descartar a última carta também Capitaliza e passa a vez', () => {
+    const s = withHand(base(), hand('R', [5]));
+    const r = applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 });
+    expect(r.ok).toBe(true);
+    const t = (r as { state: GameState }).state;
+    expect(t.hands[0]).toHaveLength(8);
+    expect(t.capitalized[0]).toBe(true);
+    expect(t.dividends[0]!.taken).toBe(true);
+    expect(t.current).toBe(1);
+    expect(t.phase).toBe('draw');
+  });
+
+  it('descartar a última carta sem Dividendo e sem condição deixa a mão vazia', () => {
+    const s = withHand(base(), hand('R', [5]));
+    s.capitalized[0] = true;
+    s.dividends[0]!.taken = true;
+    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 }) as { state: GameState }).state;
+    expect(t.hands[0]).toHaveLength(0);
+    expect(t.current).toBe(1);
+  });
+
+  it('descartar a última carta com tudo usado e condição cumprida Liquida', () => {
+    const s = withHand(base(), hand('R', [5]));
+    s.dividends.forEach((d) => (d.taken = true));
+    s.capitalized = [true, true];
+    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });
+    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 100, 200, 500, 1000]) });
+    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 }) as { state: GameState }).state;
+    expect(t.roundResult?.liquidatedBy).toBe(0);
+    expect(['roundOver', 'gameOver']).toContain(t.phase);
+  });
+
   it('ficar sem cartas sem Dividendo e sem poder liquidar é recusado', () => {
     const s = withHand(base(), hand('R', [5, 10, 20]));
     s.capitalized[0] = true;

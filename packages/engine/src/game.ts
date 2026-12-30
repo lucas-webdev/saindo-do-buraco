@@ -302,6 +302,13 @@ export function applyAction(state: GameState, action: Action): Result {
       removeFromHand(s, p, [card]);
       s.markets[action.market].push(card);
       if (s.hands[p]!.length >= TAX_THRESHOLD) s.tax[p] = Math.min(5, s.tax[p]! + 1);
+      // Descartar a última carta também é ficar sem cartas: Capitalizar ou Liquidar.
+      // Aqui o descarte é obrigatório, então se nenhuma das duas for possível a mão fica vazia
+      // e o jogador compra normalmente na próxima vez.
+      if (s.hands[p]!.length === 0) {
+        handleEmptyHand(s, p);
+        if (s.phase === 'roundOver' || s.phase === 'gameOver') return { ok: true, state: s };
+      }
       endTurn(s);
       return { ok: true, state: s };
     }

@@ -56,6 +56,7 @@ Dentro de um jogo não pode repetir valor. Cada jogo aceita no máximo 1 Coringa
 ## Capitalizar e Dividendos
 
 Ao ficar sem cartas pela primeira vez, você pega o próximo Dividendo disponível e continua jogando.
+Ficar sem cartas vale tanto jogando a última carta num jogo quanto descartando-a. Se o descarte esvaziar a mão, você Capitaliza e a vez passa.
 Se não conseguir pegar Dividendos, perde 25 pontos. Em dupla, qualquer parceiro pode Capitalizar.
 
 ## Imposto
