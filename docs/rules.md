@@ -68,14 +68,15 @@ Se não conseguir pegar Dividendos, perde 25 pontos. Em dupla, qualquer parceiro
 
 ## Imposto
 
-Ao terminar o turno com 17 ou mais cartas na mão, você avança a sua carta de Imposto um nível.
+Ficar com 14 ou mais cartas na mão avança a sua carta de Imposto um nível. Isso é medido em dois momentos:
+ao **lixar tudo** (a mão já conta com a pilha recém-pega, mesmo que você baixe cartas depois) e ao terminar o turno.
+O Imposto avança no máximo uma vez por turno.
 A penalidade vale no fim da rodada:
 
 | Nível | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | Pontos | 0 | −5 | −15 | −30 | −50 | −75 |
 
-O Imposto substitui o antigo limite de cartas na mão.
 
 ## Liquidar (encerrar a rodada)
 

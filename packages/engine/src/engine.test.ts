@@ -230,17 +230,39 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(meetsLiquidar(s, 0)).toBe(true);
   });
 
-  it('Imposto avança ao terminar o turno com 17 ou mais cartas', () => {
-    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20, 50]), ...hand('E', [1, 2])]);
-    expect(s.hands[0]).toHaveLength(18);
+  it('Imposto avança ao terminar o turno com 14 ou mais cartas', () => {
+    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20])]);
+    expect(s.hands[0]).toHaveLength(15);
     const r = applyAction(s, { type: 'discard', cardId: 'R1-0' });
     expect((r as { state: GameState }).state.tax[0]).toBe(1);
   });
 
-  it('Imposto não avança com 16 cartas ao fim do turno', () => {
-    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20, 50]), ...hand('E', [1])]);
+  it('Imposto não avança com 13 cartas ao fim do turno', () => {
+    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10])]);
+    expect(s.hands[0]).toHaveLength(14);
     const r = applyAction(s, { type: 'discard', cardId: 'R1-0' });
     expect((r as { state: GameState }).state.tax[0]).toBe(0);
+  });
+
+  it('Imposto na pegada: lixar tudo e ficar com 14 ou mais já cobra, uma vez só no turno', () => {
+    const s = withHand(base(), hand('R', [1, 2, 5, 10, 20, 50]));
+    s.phase = 'draw';
+    s.market = [...hand('D', [1, 2, 5, 10, 20, 50, 100, 200]), ...hand('E', [1, 2, 5, 10])];
+    const t = applyAction(s, { type: 'takeAll' }) as { state: GameState };
+    expect(t.state.hands[0]).toHaveLength(18);
+    expect(t.state.tax[0]).toBe(1);
+    const d = applyAction(t.state, { type: 'discard', cardId: 'R1-0' }) as { state: GameState };
+    expect(d.state.hands[0]!.length).toBeGreaterThanOrEqual(14);
+    expect(d.state.tax[0]).toBe(1); // o descarte não cobra de novo
+  });
+
+  it('Imposto na pegada não cobra abaixo do limite, e o turno seguinte volta a contar', () => {
+    const s = withHand(base(), hand('R', [1, 2, 5, 10, 20, 50]));
+    s.phase = 'draw';
+    s.market = hand('D', [1, 2, 5, 10]);
+    const t = applyAction(s, { type: 'takeAll' }) as { state: GameState };
+    expect(t.state.tax[0]).toBe(0);
+    expect(t.state.taxedThisTurn).toBe(false);
   });
 
   it('pontuação da rodada: Imposto, mão e não Capitalizar', () => {

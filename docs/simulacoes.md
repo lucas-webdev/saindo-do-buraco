@@ -47,3 +47,18 @@ Bot Médio, 200 rodadas por modo, turnos por jogador:
 Antes do pacote, 2 jogadores tinham 16 turnos e 82% de liquidações. Bônus de tamanho aparece em 45% dos times
 em 2 jogadores e a Carteira rende pontos em 25%. 4 em dupla continua rápido demais e precisa de playtest.
 O bot não foi otimizado para as regras novas.
+
+
+## Imposto na pegada com limite 14 e bot Médio mais agressivo ao lixar
+
+Bot Médio, 200 jogos de 3 rodadas por modo. Com a pegada agressiva (pilha de até 6 cartas, aceita Imposto leve):
+
+| Modo | Pegadas da pilha por rodada | Imposto na pegada por rodada | Liquidam | Turnos/jogador |
+|---|---|---|---|---|
+| 2 jogadores | 1,75 | 0,17 | 76% | 24 |
+| 3 jogadores | 2,47 | 0,14 | 70% | 17 |
+| 4 individual | 2,70 | 0,11 | 83% | 12 |
+| 4 em dupla | 1,67 | 0,12 | 100% | 6 |
+
+Imposto no fim do turno: 0 em todos os modos. Com um bot muito guloso (pilha de até 9 cartas, qualquer pegada vale),
+a rodada vira 7 a 10 pegadas e 98% de Liquidar, então a agressividade precisa de teto.

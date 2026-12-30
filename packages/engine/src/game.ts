@@ -33,7 +33,7 @@ function dealRound(
     config: cfg, seed, round, deck, market: [], carteira, hands, melds: [], dividends,
     capitalized: Array(teamCount(cfg)).fill(false), opened: [],
     tax: Array(cfg.players).fill(0),
-    current: round % cfg.players, phase: 'draw', mustUse: null,
+    current: round % cfg.players, phase: 'draw', mustUse: null, taxedThisTurn: false,
     nextMeldId: 1, scores, roundResult: null, winner: null,
   };
 }
@@ -224,6 +224,7 @@ const roundEnded = (s: GameState): boolean => s.phase === 'roundOver' || s.phase
 function endTurn(s: GameState): void {
   s.current = (s.current + 1) % s.config.players;
   s.phase = 'draw';
+  s.taxedThisTurn = false;
   // Monte esgotado: a rodada termina sem Liquidar
   if (s.deck.length === 0) finishRound(s, null);
 }
@@ -262,6 +263,8 @@ export function applyAction(state: GameState, action: Action): Result {
       const pile = s.market;
       if (pile.length === 0) return fail('Mercado vazio');
       hand.push(...pile.splice(0, pile.length));
+      // Imposto na pegada: lixar tudo e ficar com a mão cheia já cobra, mesmo que depois dê para descer cartas
+      if (hand.length >= TAX_THRESHOLD) { s.tax[p] = Math.min(5, s.tax[p]! + 1); s.taxedThisTurn = true; }
       s.phase = 'play';
       return { ok: true, state: s };
     }
@@ -307,7 +310,7 @@ export function applyAction(state: GameState, action: Action): Result {
       if (!card) return fail('Carta não está na sua mão');
       removeFromHand(s, p, [card]);
       s.market.push(card);
-      if (s.hands[p]!.length >= TAX_THRESHOLD) s.tax[p] = Math.min(5, s.tax[p]! + 1);
+      if (!s.taxedThisTurn && s.hands[p]!.length >= TAX_THRESHOLD) s.tax[p] = Math.min(5, s.tax[p]! + 1);
       // Descartar a última carta também é ficar sem cartas: Capitalizar ou Liquidar.
       // Aqui o descarte é obrigatório, então se nenhuma das duas for possível a mão fica vazia
       // e o jogador compra normalmente na próxima vez.

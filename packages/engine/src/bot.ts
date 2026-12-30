@@ -95,6 +95,9 @@ function usefulness(s: GameState, p: number, c: Card, hand: Card[]): number {
   return 0;
 }
 
+// agressividade ao lixar tudo: pilha máxima, valor mínimo seguro e valor mínimo aceitando Imposto leve
+const PILE_MAX = 6, V_SAFE = 14, V_RISK = 20;
+
 function medioAction(s: GameState): Action {
   const p = s.current;
   const hand = s.hands[p]!;
@@ -106,12 +109,24 @@ function medioAction(s: GameState): Action {
     const top = s.market[s.market.length - 1];
     let best: number | null = null;
     if (top && ok(s, { type: 'takeTop' })) best = usefulness(s, p, top, hand); // qualquer carta aproveitável na hora vale mais que o monte
-    // 2) Lixar tudo: pilha pequena, rica em cartas úteis e sem estourar o limite de Imposto
+    // 2) Lixar tudo: um jogador real fica agressivo quando a pilha tem o que ele precisa
+    //    (obrigatória para o Completo perfeito, Coringa, cartas que fecham ou ampliam jogos).
+    //    Aceita levar Imposto leve (nível 0 ou 1) se a pilha vale muito.
     const pile = s.market;
     let all: number | null = null;
-    if (pile.length > 0 && pile.length <= 6 && hand.length + pile.length <= TAX_THRESHOLD - 3) {
-      const v = pile.reduce((n, c) => n + usefulness(s, p, c, hand), 0);
-      if (v >= 9) all = v;
+    if (pile.length > 0 && pile.length <= PILE_MAX) {
+      const hasPerf = myMelds.some((m) => isPerfeito(m.cards));
+      const v = pile.reduce((n, c) => {
+        let u = usefulness(s, p, c, hand);
+        if (isCoringa(c) && (myMelds.some((m) => m.suit === c.suit) || hand.some((h) => h.suit === c.suit && !isCoringa(h)))) u += 3;
+        if (!hasPerf && isMandatory(c) && (myMelds.some((m) => m.suit === c.suit) || hand.some((h) => h.suit === c.suit))) u += 3;
+        if (c.suit === s.carteira[team]) u += 1;
+        return n + u;
+      }, 0);
+      const afterTurn = hand.length + pile.length - 1;
+      const safe = afterTurn < TAX_THRESHOLD;
+      const lightTax = s.tax[p]! <= 1;
+      if (v >= (safe ? V_SAFE : V_RISK) && (safe || lightTax)) all = v;
     }
     if (all !== null && all >= (best !== null ? best + 8 : 9)) return { type: 'takeAll' };
     if (best !== null) return { type: 'takeTop' };

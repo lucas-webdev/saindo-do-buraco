@@ -129,7 +129,7 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
           <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100), com bônus de tamanho a partir de 8 cartas. Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
           <li>Carteira secreta: você recebe uma moeda em segredo. Completo nela rende +50 e Fundo +25 no fim da rodada.</li>
           <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas com 1 Completo perfeito (as 4 obrigatórias) mais outro Investimento.</li>
-          <li>Imposto: terminar o turno com 17 ou mais cartas avança sua carta de Imposto.</li>
+          <li>Imposto: ficar com 14 ou mais cartas, ao lixar o Mercado inteiro ou ao terminar o turno, avança sua carta de Imposto (uma vez por turno).</li>
         </ul>
       </details>
     </div>
@@ -292,7 +292,10 @@ export function App() {
             : <div className="card empty">vazio</div>}
           <div className="pile-meta">Mercado ({s.market.length})</div>
           {myTurn && s.phase === 'draw' && s.market.length > 0 && (
-            <button className="tiny" onClick={() => run({ type: 'takeAll' })}>Lixar tudo</button>
+            <button className="tiny" onClick={() => run({ type: 'takeAll' })}
+              title={s.hands[HUMAN]!.length + s.market.length >= TAX_THRESHOLD ? 'Sua mão ficaria com o limite de Imposto estourado' : undefined}>
+              Lixar tudo{s.hands[HUMAN]!.length + s.market.length >= TAX_THRESHOLD ? ' (Imposto)' : ''}
+            </button>
           )}
           {myTurn && s.phase === 'play' && !s.mustUse && (
             <button className="tiny" onClick={() => discard()}>Descartar aqui</button>
@@ -342,7 +345,7 @@ export function App() {
           <span className={handCount >= TAX_THRESHOLD ? 'warn' : ''}>
             Imposto
             <img src={img(`tax${s.tax[HUMAN]}`)} alt="" className="taxcard" />
-            {handCount >= TAX_THRESHOLD && ` (terminar com ${TAX_THRESHOLD}+ avança)`}
+            {handCount >= TAX_THRESHOLD && ` (${TAX_THRESHOLD}+ avança o Imposto)`}
           </span>
           <span className="carteira">Carteira secreta: <b>{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
           <span>{s.capitalized[myTeam] ? 'Você já Capitalizou' : 'Dividendo disponível'}</span>

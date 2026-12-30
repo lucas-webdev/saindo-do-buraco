@@ -79,6 +79,8 @@ export interface GameState {
   phase: Phase;
   /** carta tirada do topo do Mercado que precisa ser usada na primeira jogada */
   mustUse: string | null;
+  /** o Imposto já avançou neste turno (na pegada do Mercado): não avança de novo no descarte */
+  taxedThisTurn: boolean;
   nextMeldId: number;
   /** pontuação acumulada por time */
   scores: number[];

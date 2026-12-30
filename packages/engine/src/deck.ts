@@ -4,7 +4,7 @@ export const SUITS: Suit[] = ['R', 'D', 'E', 'L', 'Y'];
 export const VALUES: Value[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 export const MANDATORY: ReadonlySet<number> = new Set([5, 10, 20, 50]);
 export const TAX_PENALTY = [0, -5, -15, -30, -50, -75] as const;
-export const TAX_THRESHOLD = 17;
+export const TAX_THRESHOLD = 14;
 /** Bônus por tamanho de um Completo (número de cartas). O máximo é 11: 10 valores e o Coringa. */
 export const SIZE_BONUS: Readonly<Record<number, number>> = { 8: 20, 9: 40, 10: 70, 11: 100 };
 /** Carteira secreta: bônus se o time tiver Completo (ou só Fundo) na moeda sorteada. */
