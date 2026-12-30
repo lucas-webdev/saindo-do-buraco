@@ -7,11 +7,14 @@ Este repositório começa pelo **engine** de regras (TypeScript puro, sem UI nem
 
 ```
 packages/engine   regras, bot guloso, simulação e testes (Vitest)
+packages/web      React + Vite, jogo contra bots (artes do Drive em public/cards)
+docs/             build publicado no GitHub Pages (gerado por npm run build:pages)
 Manual/           infográfico de referência
 ```
 
-Próximos pacotes: `server` (Node + WebSocket, salas por código, validação com o engine)
-e `web` (React + Vite, vista filtrada por jogador).
+Jogo online: https://lucas-webdev.github.io/saindo-do-buraco/
+
+Próximo pacote: `server` (Node + WebSocket, salas por código, validação com o engine).
 
 ## Comandos
 
@@ -19,6 +22,8 @@ e `web` (React + Vite, vista filtrada por jogador).
 npm install
 npm test        # testes do engine
 npm run sim     # 100 partidas por modo com bots
+npm run dev     # web em modo desenvolvimento
+npm run build:pages  # gera docs/ para o GitHub Pages
 ```
 
 ## Regras implementadas

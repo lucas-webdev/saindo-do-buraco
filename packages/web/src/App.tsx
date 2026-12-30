@@ -1,0 +1,333 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  applyAction, botAction, classify, defaultConfig, newGame, nextRound, teamCount, teamOf, TAX_PENALTY, TAX_THRESHOLD,
+} from '@saindo/engine';
+import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
+
+const HUMAN = 0;
+const SUIT_ORDER = { R: 0, D: 1, E: 2, L: 3 } as const;
+const SUIT_NAME = { R: 'Real', D: 'Dólar', E: 'Euro', L: 'Libra' } as const;
+const img = (name: string) => `${import.meta.env.BASE_URL}cards/${name}.webp`;
+const cardImg = (c: Card) => img(c.value === 'X' ? `X${c.suit}` : `${c.suit}${c.value}`);
+const cardLabel = (c: Card) => `${c.value === 'X' ? 'Coringa' : c.value} ${SUIT_NAME[c.suit]}`;
+const sortHand = (cards: Card[]) =>
+  cards.slice().sort((a, b) => {
+    if (a.suit !== b.suit) return SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit];
+    const av = a.value === 'X' ? 99999 : a.value;
+    const bv = b.value === 'X' ? 99999 : b.value;
+    return av - bv;
+  });
+
+function playerName(cfg: Config, p: number) {
+  return p === HUMAN ? 'Você' : `Bot ${p}`;
+}
+function teamName(cfg: Config, t: number) {
+  const members = Array.from({ length: cfg.players }, (_, p) => p).filter((p) => teamOf(cfg, p) === t);
+  return members.map((p) => playerName(cfg, p)).join(' + ');
+}
+
+function describe(a: Action, who: string): string {
+  switch (a.type) {
+    case 'drawDeck': return `${who} comprou do monte`;
+    case 'takeTop': return `${who} lixou 1 do Mercado ${a.market + 1}`;
+    case 'takeAll': return `${who} lixou o Mercado ${a.market + 1} inteiro`;
+    case 'meld': return `${who} abriu um jogo`;
+    case 'add': return `${who} adicionou a um jogo`;
+    case 'discard': return `${who} descartou no Mercado ${a.market + 1}`;
+  }
+}
+
+function CardView({
+  card, selected, onClick, small, hint,
+}: { card: Card; selected?: boolean; onClick?: () => void; small?: boolean; hint?: boolean }) {
+  return (
+    <img
+      className={`card${small ? ' small' : ''}${selected ? ' selected' : ''}${hint ? ' hint' : ''}${onClick ? ' clickable' : ''}`}
+      src={cardImg(card)} alt={cardLabel(card)} title={cardLabel(card)} draggable={false} onClick={onClick}
+    />
+  );
+}
+
+function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void; canAdd: boolean }) {
+  const kind = classify(meld.cards);
+  const sorted = sortHand(meld.cards);
+  return (
+    <div className={`meld${canAdd ? ' droppable' : ''}`} onClick={onClick}>
+      <div className="meld-tag">
+        {SUIT_NAME[meld.suit]}
+        {kind === 'completo' && <span className="badge gold">Completo +100</span>}
+        {kind === 'fundo' && <span className="badge silver">Fundo +50</span>}
+      </div>
+      <div className="meld-cards">
+        {sorted.map((c) => <CardView key={c.id} card={c} small />)}
+      </div>
+    </div>
+  );
+}
+
+function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
+  const [players, setPlayers] = useState<2 | 3 | 4>(2);
+  const [teams, setTeams] = useState(false);
+  return (
+    <div className="setup">
+      <h1>Saindo do Buraco</h1>
+      <p className="sub">Jogo de cartas inspirado em Buraco. Chegue a 600 pontos.</p>
+      <div className="coins">
+        {(['R', 'D', 'E', 'L'] as const).map((s) => <img key={s} src={img(`${s}100`)} alt={SUIT_NAME[s]} />)}
+      </div>
+      <h3>Jogadores</h3>
+      <div className="choices">
+        {([2, 3, 4] as const).map((n) => (
+          <button key={n} className={players === n ? 'on' : ''} onClick={() => { setPlayers(n); if (n !== 4) setTeams(false); }}>
+            {n} jogadores
+          </button>
+        ))}
+      </div>
+      {players === 4 && (
+        <label className="check">
+          <input type="checkbox" checked={teams} onChange={(e) => setTeams(e.target.checked)} />
+          Em dupla (você e o Bot 2 contra Bot 1 e Bot 3)
+        </label>
+      )}
+      <button className="primary" onClick={() => onStart(defaultConfig(players, teams))}>Jogar contra bots</button>
+      <details className="rules">
+        <summary>Resumo das regras</summary>
+        <ul>
+          <li>Cada turno: comprar, jogar e descartar. Você pode comprar do monte, lixar 1 (usar na hora) ou lixar a pilha toda (e descartar de volta nela).</li>
+          <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa.</li>
+          <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100). Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
+          <li>Ficou sem cartas: pega o Dividendo e segue. Quando todos os Dividendos acabarem, quem ficar sem cartas liquida a rodada.</li>
+          <li>Imposto: terminar o turno com 15 ou mais cartas avança sua carta de Imposto.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+function RoundSummary({ s, onNext, onQuit }: { s: GameState; onNext: () => void; onQuit: () => void }) {
+  const r = s.roundResult!;
+  const cfg = s.config;
+  const over = s.phase === 'gameOver';
+  return (
+    <div className="overlay">
+      <div className="modal">
+        <h2>{over ? (s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(cfg, s.winner)} venceu`) : 'Fim da rodada'}</h2>
+        <p className="sub">
+          {r.reason === 'liquidar' ? `${teamName(cfg, r.liquidatedBy!)} liquidou a rodada.` : 'O monte acabou.'}
+        </p>
+        <table>
+          <thead>
+            <tr><th></th>{r.teams.map((_, t) => <th key={t}>{teamName(cfg, t)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {([
+              ['Investimentos', (x: typeof r.teams[number]) => x.investimentos],
+              ['Cartas na mesa', (x: typeof r.teams[number]) => x.tableCardsPoints],
+              ['Liquidar', (x: typeof r.teams[number]) => x.liquidar],
+              ['Sem Dividendo', (x: typeof r.teams[number]) => x.noDividend],
+              ['Cartas na mão', (x: typeof r.teams[number]) => x.handPenalty],
+              ['Imposto', (x: typeof r.teams[number]) => x.tax],
+              ['Total da rodada', (x: typeof r.teams[number]) => x.total],
+            ] as const).map(([label, f]) => (
+              <tr key={label} className={label === 'Total da rodada' ? 'total' : ''}>
+                <td>{label}</td>{r.teams.map((x, t) => <td key={t}>{f(x)}</td>)}
+              </tr>
+            ))}
+            <tr className="total"><td>Placar geral</td>{s.scores.map((v, t) => <td key={t}>{v}</td>)}</tr>
+          </tbody>
+        </table>
+        <div className="row">
+          {!over && <button className="primary" onClick={onNext}>Próxima rodada</button>}
+          <button onClick={onQuit}>{over ? 'Novo jogo' : 'Abandonar'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function App() {
+  const [cfg, setCfg] = useState<Config | null>(null);
+  const [state, setState] = useState<GameState | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
+  const [log, setLog] = useState<string[]>([]);
+
+  const start = (c: Config) => {
+    setCfg(c);
+    setState(newGame(c, Math.floor(Math.random() * 1e9)));
+    setSelected([]); setLog([]); setMsg(''); setError('');
+  };
+
+  const run = useCallback((a: Action) => {
+    setState((cur) => {
+      if (!cur) return cur;
+      const who = playerName(cur.config, cur.current);
+      const r = applyAction(cur, a);
+      if (!r.ok) {
+        if (cur.current === HUMAN) setError(r.error);
+        else console.error('Ação de bot inválida', a, r.error);
+        return cur;
+      }
+      setError('');
+      setLog((l) => [describe(a, who), ...l].slice(0, 6));
+      return r.state;
+    });
+  }, []);
+
+  // turno dos bots
+  useEffect(() => {
+    if (!state || state.current === HUMAN) return;
+    if (state.phase !== 'draw' && state.phase !== 'play') return;
+    const t = setTimeout(() => run(botAction(state)), 650);
+    return () => clearTimeout(t);
+  }, [state, run]);
+
+  const handView = useMemo(() => (state ? sortHand(state.hands[HUMAN]!) : []), [state]);
+
+  // limpa seleção de cartas que saíram da mão
+  useEffect(() => {
+    if (!state) return;
+    const ids = new Set(state.hands[HUMAN]!.map((c) => c.id));
+    setSelected((sel) => (sel.every((id) => ids.has(id)) ? sel : sel.filter((id) => ids.has(id))));
+  }, [state]);
+
+  if (!cfg || !state) return <Setup onStart={start} />;
+
+  const s = state;
+  const myTurn = s.current === HUMAN && (s.phase === 'draw' || s.phase === 'play');
+  const myTeam = teamOf(s.config, HUMAN);
+  const nTeams = teamCount(s.config);
+  const toggle = (id: string) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  const hintText = !myTurn
+    ? `Vez de ${playerName(s.config, s.current)}...`
+    : s.phase === 'draw'
+      ? 'Sua vez: compre do monte, lixe 1 carta ou lixe um Mercado inteiro.'
+      : s.mustUse
+        ? 'Use a carta destacada (do Mercado) na sua primeira jogada.'
+        : s.forcedMarket !== null
+          ? `Jogue o que quiser e descarte no Mercado ${s.forcedMarket + 1}.`
+          : 'Selecione cartas para abrir um jogo ou adicionar a um jogo seu. Depois descarte 1 carta.';
+  const forced = s.forcedMarket;
+  const handCount = s.hands[HUMAN]!.length;
+
+  const discard = (market: 0 | 1) => {
+    if (selected.length !== 1) { setError('Selecione exatamente 1 carta para descartar'); return; }
+    run({ type: 'discard', cardId: selected[0]!, market });
+  };
+
+  return (
+    <div className="table">
+      <header className="bar">
+        <strong>Saindo do Buraco</strong>
+        <span>Rodada {s.round + 1}</span>
+        <div className="scores">
+          {s.scores.map((v, t) => (
+            <span key={t} className={t === myTeam ? 'me' : ''}>{teamName(s.config, t)}: <b>{v}</b></span>
+          ))}
+          <span className="goal">meta {s.config.target}</span>
+        </div>
+        <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>
+      </header>
+
+      <section className="opponents">
+        {Array.from({ length: s.config.players }, (_, p) => p).filter((p) => p !== HUMAN).map((p) => (
+          <div key={p} className={`opp${s.current === p ? ' active' : ''}`}>
+            <div className="name">{playerName(s.config, p)}{teamCount(s.config) < s.config.players && teamOf(s.config, p) === myTeam ? ' (parceiro)' : ''}</div>
+            <div>{s.hands[p]!.length} cartas</div>
+            <div className="mini">
+              <img src={img(`tax${s.tax[p]}`)} alt="Imposto" title={`Imposto: ${TAX_PENALTY[s.tax[p]!]}`} />
+              <span>{s.capitalized[teamOf(s.config, p)] ? 'Capitalizou' : ''}</span>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="center">
+        <div className="pile">
+          <div className={`card back${myTurn && s.phase === 'draw' ? ' clickable' : ''}`}
+            onClick={() => myTurn && s.phase === 'draw' && run({ type: 'drawDeck' })}>
+            <span>Monte</span><b>{s.deck.length}</b>
+          </div>
+        </div>
+        {([0, 1] as const).map((m) => {
+          const pile = s.markets[m];
+          const top = pile[pile.length - 1];
+          return (
+            <div key={m} className={`pile${forced === m ? ' forced' : ''}`}>
+              {top
+                ? <CardView card={top} onClick={myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop', market: m }) : undefined} />
+                : <div className="card empty">vazio</div>}
+              <div className="pile-meta">Mercado {m + 1} ({pile.length})</div>
+              {myTurn && s.phase === 'draw' && pile.length > 0 && (
+                <button className="tiny" onClick={() => run({ type: 'takeAll', market: m })}>Lixar tudo</button>
+              )}
+              {myTurn && s.phase === 'play' && (forced === null || forced === m) && !s.mustUse && (
+                <button className="tiny" onClick={() => discard(m)}>Descartar aqui</button>
+              )}
+            </div>
+          );
+        })}
+        <div className="pile dividends">
+          <div className="card back div"><span>Dividendos</span>
+            <b>{s.dividends.filter((d) => !d.taken).length}/{s.dividends.length}</b>
+          </div>
+        </div>
+      </section>
+
+      <section className="melds">
+        {Array.from({ length: nTeams }, (_, t) => t).map((t) => (
+          <div key={t} className="team-melds">
+            <h4>{t === myTeam ? 'Seus jogos' : `Jogos de ${teamName(s.config, t)}`}</h4>
+            {s.melds.filter((m) => m.team === t).length === 0 && <div className="none">nenhum jogo</div>}
+            <div className="meld-list">
+              {s.melds.filter((m) => m.team === t).map((m) => (
+                <MeldView key={m.id} meld={m} canAdd={t === myTeam && myTurn && s.phase === 'play' && selected.length > 0}
+                  onClick={t === myTeam && myTurn && s.phase === 'play' && selected.length > 0
+                    ? () => run({ type: 'add', meldId: m.id, cardIds: selected }) : undefined} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="status">
+        <div className={`hint${myTurn ? ' mine' : ''}`}>{hintText}</div>
+        {error && <div className="error">{error}</div>}
+        {msg && <div className="hint">{msg}</div>}
+        <div className="log">{log.map((l, i) => <div key={i}>{l}</div>)}</div>
+      </section>
+
+      <section className="hand-area">
+        <div className="hand-info">
+          <span>Sua mão: {handCount} cartas</span>
+          <span className={handCount >= TAX_THRESHOLD ? 'warn' : ''}>
+            Imposto
+            <img src={img(`tax${s.tax[HUMAN]}`)} alt="" className="taxcard" />
+            {handCount >= TAX_THRESHOLD && ' (terminar com 15+ avança)'}
+          </span>
+          <span>{s.capitalized[myTeam] ? 'Você já Capitalizou' : 'Dividendo disponível'}</span>
+        </div>
+        <div className="hand">
+          {handView.map((c) => (
+            <CardView key={c.id} card={c} selected={selected.includes(c.id)} hint={s.mustUse === c.id}
+              onClick={myTurn && s.phase === 'play' ? () => toggle(c.id) : undefined} />
+          ))}
+        </div>
+        <div className="actions">
+          <button className="primary" disabled={!myTurn || s.phase !== 'play' || selected.length < 3}
+            onClick={() => run({ type: 'meld', cardIds: selected })}>
+            Abrir jogo ({selected.length})
+          </button>
+          <button disabled={selected.length === 0} onClick={() => setSelected([])}>Limpar seleção</button>
+        </div>
+      </section>
+
+      {(s.phase === 'roundOver' || s.phase === 'gameOver') && s.roundResult && (
+        <RoundSummary s={s}
+          onNext={() => { setState(nextRound(s)); setSelected([]); setLog([]); }}
+          onQuit={() => { setCfg(null); setState(null); }} />
+      )}
+    </div>
+  );
+}
