@@ -210,6 +210,9 @@ function handleEmptyHand(s: GameState, p: number): string | null {
   return 'Você não pode ficar sem cartas agora (não há Dividendo disponível para você)';
 }
 
+/** A rodada (ou a partida) já foi encerrada por este estado? */
+const roundEnded = (s: GameState): boolean => s.phase === 'roundOver' || s.phase === 'gameOver';
+
 function endTurn(s: GameState): void {
   s.current = (s.current + 1) % s.config.players;
   s.phase = 'draw';
@@ -307,7 +310,7 @@ export function applyAction(state: GameState, action: Action): Result {
       // e o jogador compra normalmente na próxima vez.
       if (s.hands[p]!.length === 0) {
         handleEmptyHand(s, p);
-        if (s.phase === 'roundOver' || s.phase === 'gameOver') return { ok: true, state: s };
+        if (roundEnded(s)) return { ok: true, state: s };
       }
       endTurn(s);
       return { ok: true, state: s };
