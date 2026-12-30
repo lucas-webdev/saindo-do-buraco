@@ -1,0 +1,38 @@
+import type { Card, Suit } from './types';
+import { isCoringa, isMandatory } from './deck';
+
+export type CardsCheck = { ok: true; suit: Suit } | { ok: false; error: string };
+
+/**
+ * Um jogo: mesmo naipe, valores sem repetir, no máximo 1 Coringa.
+ * O Coringa é universal (vale em qualquer naipe).
+ */
+export function checkCards(cards: Card[]): CardsCheck {
+  const naturals = cards.filter((c) => !isCoringa(c));
+  if (cards.length - naturals.length > 1) return { ok: false, error: 'Só pode haver 1 Coringa por jogo' };
+  if (naturals.length === 0) return { ok: false, error: 'Um jogo precisa de ao menos 1 carta natural' };
+  const suit = naturals[0]!.suit;
+  if (naturals.some((c) => c.suit !== suit)) return { ok: false, error: 'Todas as cartas devem ser do mesmo naipe' };
+  const values = new Set(naturals.map((c) => c.value));
+  if (values.size !== naturals.length) return { ok: false, error: 'Não pode repetir valor no mesmo jogo' };
+  return { ok: true, suit };
+}
+
+export type MeldKind = 'completo' | 'fundo' | 'none';
+
+/**
+ * Completo: 7+ cartas e ao menos 3 obrigatórias naturais (Coringa pode ser carta livre).
+ * Fundo Emergencial: 7+ cartas, exatamente 2 obrigatórias naturais e o Coringa no lugar da ausente.
+ */
+export function classify(cards: Card[]): MeldKind {
+  if (cards.length < 7) return 'none';
+  const obrig = cards.filter(isMandatory).length;
+  const hasX = cards.some(isCoringa);
+  if (obrig >= 3) return 'completo';
+  if (obrig === 2 && hasX) return 'fundo';
+  return 'none';
+}
+
+export function hasMandatoryOrCoringa(cards: Card[]): boolean {
+  return cards.some((c) => isCoringa(c) || isMandatory(c));
+}
