@@ -6,10 +6,17 @@ import {
 } from './deck';
 import { checkCards, classify, hasMandatoryOrCoringa, isPerfeito, sizeBonus } from './meld';
 
+/** Pontos que encerram o jogo, por modo (calibrados por simulação). */
+export const targetFor = (players: 2 | 3 | 4, teams: boolean): number =>
+  players === 2 ? 1000 : players === 3 ? 800 : teams ? 1300 : 650;
+
+export const MAX_ROUNDS = 4;
+
 export const defaultConfig = (players: 2 | 3 | 4, teams = false): Config => ({
   players,
   teams: players === 4 && teams,
-  target: 600,
+  target: targetFor(players, players === 4 && teams),
+  maxRounds: MAX_ROUNDS,
   handSize: 10,
 });
 
@@ -19,7 +26,7 @@ const membersOf = (cfg: Config, team: number): number[] =>
   Array.from({ length: cfg.players }, (_, p) => p).filter((p) => teamOf(cfg, p) === team);
 
 function dealRound(
-  cfg: Config, seed: number, round: number, scores: number[],
+  cfg: Config, seed: number, round: number, scores: number[], starter: number,
 ): GameState {
   const rng = mulberry32(seed + round * 7919);
   const deck = shuffle(createDeck(), rng);
@@ -30,21 +37,44 @@ function dealRound(
   // Carteira secreta: uma moeda por time, sem repetir entre os times
   const carteira = shuffle(SUITS, rng).slice(0, teamCount(cfg));
   return {
-    config: cfg, seed, round, deck, market: [], carteira, hands, melds: [], dividends,
+    config: cfg, seed, round, starter, deck, market: [], carteira, hands, melds: [], dividends,
     capitalized: Array(teamCount(cfg)).fill(false), opened: [],
     tax: Array(cfg.players).fill(0),
-    current: round % cfg.players, phase: 'draw', mustUse: null, taxedThisTurn: false,
+    current: starter, phase: 'draw', mustUse: null, taxedThisTurn: false,
     nextMeldId: 1, scores, roundResult: null, winner: null,
   };
 }
 
 export function newGame(cfg: Config, seed: number): GameState {
-  return dealRound(cfg, seed, 0, Array(teamCount(cfg)).fill(0));
+  // 1ª rodada: começa um jogador aleatório (sorteado pela semente)
+  const starter = Math.floor(mulberry32(seed ^ 0x9e3779b9)() * cfg.players);
+  return dealRound(cfg, seed, 0, Array(teamCount(cfg)).fill(0), starter);
+}
+
+/**
+ * Quem começa as rodadas seguintes: o time que está perdendo.
+ * Empate entre 2 times: começa quem não começou a rodada anterior.
+ * Empate triplo (ou mais): o primeiro empatado à esquerda de quem começou a anterior.
+ * Num time de dupla, começa o parceiro mais à esquerda de quem começou a anterior.
+ */
+export function nextStarter(cfg: Config, scores: number[], previous: number): number {
+  const min = Math.min(...scores);
+  const losers = scores.map((v, t) => (v === min ? t : -1)).filter((t) => t >= 0);
+  let team: number;
+  if (losers.length === 1) team = losers[0]!;
+  else if (losers.length === 2) team = losers.find((t) => t !== teamOf(cfg, previous)) ?? losers[0]!;
+  else team = teamOf(cfg, [1, 2, 3, 4].map((k) => (previous + k) % cfg.players).find((p) => losers.includes(teamOf(cfg, p)))!);
+  for (let k = 1; k <= cfg.players; k++) {
+    const p = (previous + k) % cfg.players;
+    if (teamOf(cfg, p) === team) return p;
+  }
+  return previous;
 }
 
 export function nextRound(state: GameState): GameState {
   if (state.phase !== 'roundOver') throw new Error('A rodada ainda não terminou');
-  return dealRound(state.config, state.seed, state.round + 1, state.scores.slice());
+  const starter = nextStarter(state.config, state.scores, state.starter);
+  return dealRound(state.config, state.seed, state.round + 1, state.scores.slice(), starter);
 }
 
 /* ---------- consultas ---------- */
@@ -182,7 +212,8 @@ function finishRound(s: GameState, liquidatedBy: number | null): void {
   s.roundResult = result;
   s.scores = s.scores.map((v, t) => v + result.teams[t]!.total);
   const best = Math.max(...s.scores);
-  if (best >= s.config.target) {
+  // o jogo acaba ao atingir os pontos do modo ou ao fim da última rodada
+  if (best >= s.config.target || s.round + 1 >= s.config.maxRounds) {
     s.phase = 'gameOver';
     const leaders = s.scores.map((v, t) => (v === best ? t : -1)).filter((t) => t >= 0);
     s.winner = leaders.length === 1 ? leaders[0]! : null; // null = empate, joguem outra rodada
@@ -347,7 +378,7 @@ export function applyAction(state: GameState, action: Action): Result {
 /** Visão de um jogador: esconde mãos alheias, monte e Dividendos. */
 export function publicView(s: GameState, viewer: number) {
   return {
-    config: s.config, round: s.round, current: s.current, phase: s.phase,
+    config: s.config, round: s.round, starter: s.starter, current: s.current, phase: s.phase,
     hand: s.hands[viewer]!, handSizes: s.hands.map((h) => h.length),
     deckCount: s.deck.length, market: s.market, melds: s.melds,
     // a Carteira dos adversários continua secreta até o fim da rodada

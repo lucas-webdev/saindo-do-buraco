@@ -1,7 +1,7 @@
 # Saindo do Buraco: regras
 
 Jogo de cartas inspirado em Buraco, para 2 a 4 jogadores (individual ou em dupla).
-Vence quem chegar a 600 pontos ou mais no fim de uma rodada, com a maior pontuação.
+O jogo acaba quando um time atinge os pontos do modo ao fim de uma rodada, ou ao fim da 4ª rodada. Vence quem tiver mais pontos (ver Fim de jogo).
 
 Infográfico de referência: [infografico-referencia.png](infografico-referencia.png).
 Pontos ainda em aberto estão em [premissas.md](premissas.md).
@@ -109,4 +109,20 @@ Se o monte de compra acabar, a rodada termina sem Liquidar.
 
 ## Fim de jogo
 
-No fim de uma rodada, se alguém atingir 600 pontos ou mais, vence quem tiver a maior pontuação.
+O jogo acaba ao fim da rodada em que algum time atinge os pontos do modo, ou ao fim da 4ª rodada, o que vier primeiro.
+Vence quem tiver a maior pontuação. Se houver empate no topo, joga-se mais uma rodada.
+
+| Modo | Pontos que encerram o jogo |
+|---|---|
+| 2 jogadores | 1000 |
+| 3 jogadores | 800 |
+| 4 individual | 650 |
+| 4 em dupla | 1300 |
+
+## Quem começa a rodada
+
+- 1ª rodada: um jogador sorteado.
+- Demais rodadas: começa quem está perdendo.
+- Empate entre dois times: começa quem não começou a rodada anterior.
+- Empate triplo: o jogador à esquerda de quem começou a anterior.
+- Em dupla: começa o parceiro do time perdedor mais à esquerda de quem começou a anterior.

@@ -12,7 +12,10 @@ export interface Config {
   players: 2 | 3 | 4;
   /** Só vale com 4 jogadores: jogadores 0 e 2 contra 1 e 3. */
   teams: boolean;
+  /** pontos que encerram o jogo ao fim de uma rodada (varia por modo) */
   target: number;
+  /** número máximo de rodadas: ao fim da última, vence quem tiver mais pontos */
+  maxRounds: number;
   handSize: number;
 }
 
@@ -61,6 +64,8 @@ export interface GameState {
   config: Config;
   seed: number;
   round: number;
+  /** jogador que começou esta rodada */
+  starter: number;
   deck: Card[];
   /** o único Mercado (pilha de descarte) */
   market: Card[];

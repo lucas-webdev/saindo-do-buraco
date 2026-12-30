@@ -129,6 +129,7 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
           <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100), com bônus de tamanho a partir de 8 cartas. Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
           <li>Carteira secreta: você recebe uma moeda em segredo. Completo nela rende +50 e Fundo +25 no fim da rodada.</li>
           <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas e cumprir o requisito do modo. 2 jogadores: Completo perfeito + 1 Completo. 3 jogadores: Completo perfeito + 1 Investimento. 4 individual: 1 Completo + 1 Investimento. 4 em dupla: Completo perfeito + 2 Investimentos.</li>
+          <li>Fim de jogo: ao fim da rodada em que algum time chega a 1000 pontos (2 jogadores), 800 (3), 650 (4 individual) ou 1300 (4 em dupla), ou ao fim da 4ª rodada. Vence quem tiver mais pontos. A 1ª rodada começa com um jogador sorteado; as demais com quem estiver perdendo.</li>
           <li>Imposto: ficar com 14 ou mais cartas, ao lixar o Mercado inteiro ou ao terminar o turno, avança sua carta de Imposto (uma vez por turno).</li>
         </ul>
       </details>
@@ -163,7 +164,13 @@ function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
         <ul className="plain">
           <li><b>Liquidar ({modeName(cfg)}):</b> com os Dividendos já usados, quem ficar sem cartas encerra a rodada se o time tiver {liquidarText(cfg)}. Vale +50.</li>
           <li><b>Monte acabou:</b> a rodada termina sem Liquidar.</li>
-          <li><b>Fim de jogo:</b> ao fim da rodada em que algum time chega a {cfg.target} pontos ou mais, vence quem tiver a maior pontuação.</li>
+          <li><b>Fim de jogo:</b> ao fim da rodada em que algum time chega a {cfg.target} pontos ou mais ({modeName(cfg)}), ou ao fim da rodada {cfg.maxRounds}, o que vier primeiro. Vence quem tiver a maior pontuação. Empate no topo: joga mais uma rodada.</li>
+        </ul>
+
+        <h3>Quem começa a rodada</h3>
+        <ul className="plain">
+          <li>1ª rodada: um jogador sorteado.</li>
+          <li>Demais rodadas: quem está perdendo. Em empate entre dois, começa quem não começou a anterior. Em empate triplo, o jogador à esquerda de quem começou a anterior. Em dupla, o parceiro do time perdedor mais à esquerda de quem começou.</li>
         </ul>
 
         <h3>Nomenclatura</h3>
@@ -308,7 +315,7 @@ export function App() {
     <div className="table">
       <header className="bar">
         <strong>Saindo do Buraco</strong>
-        <span>Rodada {s.round + 1}</span>
+        <span>Rodada {s.round + 1}/{s.config.maxRounds}</span>
         <div className="scores">
           {s.scores.map((v, t) => (
             <span key={t} className={t === myTeam ? 'me' : ''}>{teamName(s.config, t)}: <b>{v}</b></span>

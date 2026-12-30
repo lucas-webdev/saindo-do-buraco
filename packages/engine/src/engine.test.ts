@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyAction, canUseCard, classify, createDeck, defaultConfig, isPerfeito, meetsLiquidar, newGame, publicView, sizeBonus,
+  applyAction, botAction, canUseCard, nextRound, nextStarter, targetFor, classify, createDeck, defaultConfig, isPerfeito, meetsLiquidar, newGame as sortedNewGame, publicView, sizeBonus,
 } from './index';
 import type { Card, GameState } from './index';
 import { simulate } from './sim';
+
+// nos testes de regra, o jogador 0 começa; o sorteio do 1º jogador é testado à parte (sortedNewGame)
+const newGame = (cfg: Parameters<typeof sortedNewGame>[0], seed: number): GameState => ({ ...sortedNewGame(cfg, seed), current: 0, starter: 0 });
 
 const c = (suit: Card['suit'], value: Card['value'], copy = 0): Card => ({ id: `${suit}${value}-${copy}`, suit, value });
 const hand = (suit: Card['suit'], values: Card['value'][]) => values.map((v) => c(suit, v));
@@ -402,5 +405,88 @@ describe('simulação com bots', () => {
   ] as const)('%s: partidas terminam sem ação inválida', (_n, cfg) => {
     const r = simulate(cfg, 10);
     expect(r.rounds).toBeGreaterThan(0);
+  });
+});
+
+describe('fim de jogo e quem começa', () => {
+  it('pontos de fim de jogo por modo', () => {
+    expect([2, 3, 4].map((n) => targetFor(n as 2 | 3 | 4, false))).toEqual([1000, 800, 650]);
+    expect(targetFor(4, true)).toBe(1300);
+    expect(defaultConfig(2).maxRounds).toBe(4);
+  });
+
+  it('a 1ª rodada começa com jogador sorteado, sempre dentro dos assentos', () => {
+    const starters = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) starters.add(sortedNewGame(defaultConfig(3), seed).current);
+    expect([...starters].sort()).toEqual([0, 1, 2]);
+    const s = sortedNewGame(defaultConfig(4), 9);
+    expect(s.current).toBe(s.starter);
+  });
+
+  it('próxima rodada: começa quem está perdendo', () => {
+    expect(nextStarter(defaultConfig(3), [300, 100, 200], 0)).toBe(1);
+    expect(nextStarter(defaultConfig(4), [300, 200, 100, 150], 0)).toBe(2);
+  });
+
+  it('empate entre dois: começa quem não começou a rodada anterior', () => {
+    expect(nextStarter(defaultConfig(3), [100, 100, 300], 0)).toBe(1);
+    expect(nextStarter(defaultConfig(3), [100, 100, 300], 1)).toBe(0);
+    expect(nextStarter(defaultConfig(2), [200, 200], 0)).toBe(1);
+  });
+
+  it('empate triplo: o jogador à esquerda de quem começou a anterior', () => {
+    expect(nextStarter(defaultConfig(4), [100, 100, 100, 400], 0)).toBe(1);
+    expect(nextStarter(defaultConfig(4), [100, 100, 100, 400], 1)).toBe(2);
+    expect(nextStarter(defaultConfig(4), [400, 100, 100, 100], 3)).toBe(1); // pula o líder
+  });
+
+  it('em dupla, começa o parceiro do time perdedor mais à esquerda de quem começou', () => {
+    const cfg = defaultConfig(4, true);
+    expect(nextStarter(cfg, [500, 100], 0)).toBe(1);
+    expect(nextStarter(cfg, [500, 100], 1)).toBe(3);
+    expect(nextStarter(cfg, [100, 500], 0)).toBe(2);
+  });
+
+  const jogar = (s: GameState): GameState => {
+    let g = s;
+    while (g.phase === 'draw' || g.phase === 'play') {
+      const r = applyAction(g, botAction(g, 'medio'));
+      if (!r.ok) throw new Error(r.error);
+      g = r.state;
+    }
+    return g;
+  };
+
+  it('acaba ao atingir os pontos do modo, já na 1ª rodada se for o caso', () => {
+    const s = jogar(sortedNewGame({ ...defaultConfig(2), target: 1 }, 4));
+    expect(s.phase === 'gameOver' || s.scores[0] === s.scores[1]).toBe(true);
+    expect(s.round).toBe(0);
+  });
+
+  it('acaba ao fim da 4ª rodada, vence quem tem mais pontos', () => {
+    let s = sortedNewGame({ ...defaultConfig(3), target: 1e9 }, 7);
+    for (let r = 0; r < 3; r++) {
+      s = jogar(s);
+      expect(s.phase).toBe('roundOver');
+      s = nextRound(s);
+    }
+    s = jogar(s);
+    expect(s.round).toBe(3);
+    const best = Math.max(...s.scores);
+    if (s.scores.filter((v) => v === best).length === 1) {
+      expect(s.phase).toBe('gameOver');
+      expect(s.scores[s.winner!]).toBe(best);
+    } else {
+      expect(s.phase).toBe('roundOver'); // empate no topo: mais uma rodada
+    }
+  });
+
+  it('a rodada seguinte começa com o time que perdia', () => {
+    let s = sortedNewGame({ ...defaultConfig(3), target: 1e9 }, 11);
+    s = jogar(s);
+    const min = Math.min(...s.scores);
+    const n = nextRound(s);
+    expect(n.scores).toEqual(s.scores);
+    if (s.scores.filter((v) => v === min).length === 1) expect(n.starter).toBe(s.scores.indexOf(min));
   });
 });
