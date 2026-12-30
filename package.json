@@ -9,6 +9,6 @@
     "test": "npm test -w @saindo/engine",
     "sim": "npm run sim -w @saindo/engine",
     "dev": "npm run dev -w @saindo/web",
-    "build:pages": "npm run build -w @saindo/web"
+    "build": "npm run build -w @saindo/web"
   }
 }

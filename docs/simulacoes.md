@@ -1,0 +1,33 @@
+# Simulações com bots
+
+Rode com `npm run sim` (100 partidas por modo). Os bots são simples, então os números
+indicam tendências e não substituem playtest com pessoas.
+
+## Rodadas (bot Fácil)
+
+| Modo | Rodadas por partida | Turnos por rodada | Terminam em Liquidar |
+|---|---|---|---|
+| 2 jogadores | 3,3 | 36 | 63% |
+| 3 jogadores | 3,6 | 37 | 64% |
+| 4 individual | 4,1 | 22 | 99% |
+| 4 em dupla | 2,1 | 15 | 100% |
+
+## Observações
+
+- O Imposto nunca disparou com o bot, porque ele descarta todo turno e a mão dele não chega a 15 cartas. A tabela de penalidades ainda precisa de playtest humano.
+- Em 2 e 3 jogadores, cerca de 37% das rodadas acabam por monte esgotado.
+- Em 3 jogadores, um jogador fica sem Dividendo em toda rodada (2 Dividendos para 3 jogadores).
+
+## Bot Médio contra Fácil (em ajuste)
+
+Porcentagem de partidas vencidas pelo Médio, com 100 partidas por modo:
+
+| Modo | Vitórias do Médio |
+|---|---|
+| 2 jogadores | 76% |
+| 3 jogadores | 63% |
+| 4 individual | 42% |
+| 4 em dupla | 43% |
+
+Em 4 jogadores as rodadas são curtas e vence quem desce as cartas mais rápido, então o Médio
+ainda precisa ficar mais agressivo antes de entrar no jogo.
