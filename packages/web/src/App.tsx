@@ -65,6 +65,19 @@ function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void;
   );
 }
 
+function DividendView({ d, label }: { d: GameState['dividends'][number]; label: string }) {
+  return (
+    <div className={`dividend${d.taken ? ' taken' : ''}`}>
+      <div className="pile-meta">Dividendo ({label})</div>
+      {d.taken
+        ? <div className="card empty">pego</div>
+        : <div className="dstack">{sortHand(d.cards).map((c) => <CardView key={c.id} card={c} small />)}</div>}
+    </div>
+  );
+}
+
+const HUB_URL = '../';
+
 function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
   const [players, setPlayers] = useState<2 | 3 | 4>(2);
   const [teams, setTeams] = useState(false);
@@ -104,13 +117,14 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
   );
 }
 
-function RoundSummary({ s, onNext, onQuit }: { s: GameState; onNext: () => void; onQuit: () => void }) {
+function RoundSummary({ s, onNext, onQuit, onClose }: { s: GameState; onNext: () => void; onQuit: () => void; onClose: () => void }) {
   const r = s.roundResult!;
   const cfg = s.config;
   const over = s.phase === 'gameOver';
   return (
     <div className="overlay">
       <div className="modal">
+        {over && <button className="close" aria-label="Fechar placar" title="Fechar para ver a mesa" onClick={onClose}>×</button>}
         <h2>{over ? (s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(cfg, s.winner)} venceu`) : 'Fim da rodada'}</h2>
         <p className="sub">
           {r.reason === 'liquidar' ? `${teamName(cfg, r.liquidatedBy!)} liquidou a rodada.` : 'O monte acabou.'}
@@ -139,6 +153,7 @@ function RoundSummary({ s, onNext, onQuit }: { s: GameState; onNext: () => void;
         <div className="row">
           {!over && <button className="primary" onClick={onNext}>Próxima rodada</button>}
           <button onClick={onQuit}>{over ? 'Novo jogo' : 'Abandonar'}</button>
+          {over && <a className="btn" href={HUB_URL}>Sair</a>}
         </div>
       </div>
     </div>
@@ -152,11 +167,12 @@ export function App() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [log, setLog] = useState<string[]>([]);
+  const [summaryOpen, setSummaryOpen] = useState(true);
 
   const start = (c: Config) => {
     setCfg(c);
     setState(newGame(c, Math.floor(Math.random() * 1e9)));
-    setSelected([]); setLog([]); setMsg(''); setError('');
+    setSelected([]); setLog([]); setMsg(''); setError(''); setSummaryOpen(true);
   };
 
   const run = useCallback((a: Action) => {
@@ -227,7 +243,9 @@ export function App() {
           ))}
           <span className="goal">meta {s.config.target}</span>
         </div>
-        <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>
+        {s.phase === 'gameOver'
+          ? <a className="btn ghost" href={HUB_URL}>Página inicial</a>
+          : <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>}
       </header>
 
       <section className="opponents">
@@ -268,12 +286,20 @@ export function App() {
             </div>
           );
         })}
-        <div className="pile dividends">
-          <div className="card back div"><span>Dividendos</span>
-            <b>{s.dividends.filter((d) => !d.taken).length}/{s.dividends.length}</b>
-          </div>
-        </div>
+        {s.dividends.map((d, i) => (
+          <DividendView key={i} d={d}
+            label={d.owner === null ? 'compartilhado' : teamName(s.config, d.owner)} />
+        ))}
       </section>
+
+      {s.phase === 'gameOver' && !summaryOpen && (
+        <section className="endbar">
+          <strong>{s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(s.config, s.winner)} venceu`}</strong>
+          <button onClick={() => setSummaryOpen(true)}>Ver placar</button>
+          <button onClick={() => { setCfg(null); setState(null); }}>Novo jogo</button>
+          <a className="btn primary" href={HUB_URL}>Voltar à página inicial</a>
+        </section>
+      )}
 
       <section className="melds">
         {Array.from({ length: nTeams }, (_, t) => t).map((t) => (
@@ -323,10 +349,11 @@ export function App() {
         </div>
       </section>
 
-      {(s.phase === 'roundOver' || s.phase === 'gameOver') && s.roundResult && (
+      {(s.phase === 'roundOver' || (s.phase === 'gameOver' && summaryOpen)) && s.roundResult && (
         <RoundSummary s={s}
-          onNext={() => { setState(nextRound(s)); setSelected([]); setLog([]); }}
-          onQuit={() => { setCfg(null); setState(null); }} />
+          onNext={() => { setState(nextRound(s)); setSelected([]); setLog([]); setSummaryOpen(true); }}
+          onQuit={() => { setCfg(null); setState(null); }}
+          onClose={() => setSummaryOpen(false)} />
       )}
     </div>
   );

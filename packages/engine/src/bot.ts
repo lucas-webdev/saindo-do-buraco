@@ -27,7 +27,7 @@ function facilAction(s: GameState): Action {
   // 1) adicionar a jogos existentes
   for (const meld of teamMelds(s, team)) {
     for (const c of hand) {
-      if (isCoringa(c) ? meld.cards.some(isCoringa) : c.suit !== meld.suit || meld.cards.some((x) => x.value === c.value)) continue;
+      if (isCoringa(c) ? c.suit !== meld.suit || meld.cards.some(isCoringa) : c.suit !== meld.suit || meld.cards.some((x) => x.value === c.value)) continue;
       candidates.push({ type: 'add', meldId: meld.id, cardIds: [c.id] });
     }
   }
@@ -37,7 +37,7 @@ function facilAction(s: GameState): Action {
     const bySuit = new Map<unknown, Card>();
     for (const c of ordHand) if (c.suit === su && !isCoringa(c) && !bySuit.has(c.value)) bySuit.set(c.value, c);
     const naturals = [...bySuit.values()];
-    const x = ordHand.find(isCoringa);
+    const x = ordHand.find((c) => isCoringa(c) && c.suit === su);
     if (naturals.length >= 3) candidates.push({ type: 'meld', cardIds: naturals.map((c) => c.id) });
     if (naturals.length >= 2 && x) {
       candidates.push({ type: 'meld', cardIds: [...naturals, x].map((c) => c.id) });
@@ -84,11 +84,10 @@ const distinctByValue = (cards: Card[]) => {
   return [...m.values()];
 };
 const fitsMeld = (c: Card, m: Meld) =>
-  isCoringa(c) ? !m.cards.some(isCoringa) : c.suit === m.suit && !m.cards.some((x) => x.value === c.value);
+  c.suit === m.suit && (isCoringa(c) ? !m.cards.some(isCoringa) : !m.cards.some((x) => x.value === c.value));
 
 /** Cartas que ajudam os times adversários (descartá-las entrega pontos de graça). */
 function feedsOpponent(s: GameState, c: Card, myTeam: number): boolean {
-  if (isCoringa(c)) return true;
   return s.melds.some((m) => m.team !== myTeam && fitsMeld(c, m));
 }
 
@@ -143,7 +142,7 @@ function medioAction(s: GameState): Action {
     for (const c of distinctByValue(hand)) {
       if (fitsMeld(c, meld)) candidates.push({ type: 'add', meldId: meld.id, cardIds: [c.id] });
     }
-    const x = hand.find(isCoringa);
+    const x = hand.find((c) => isCoringa(c) && c.suit === meld.suit);
     // Coringa só entra para fechar um Fundo (2 obrigatórias, 6 naturais) ou com a mão pesada
     if (x && fitsMeld(x, meld) && ((obrig === 2 && meld.cards.length >= 6) || (bigHand && meld.cards.length >= 4))) {
       candidates.push({ type: 'add', meldId: meld.id, cardIds: [x.id] });
@@ -158,7 +157,7 @@ function medioAction(s: GameState): Action {
     if (addable.length >= 3) {
       candidates.push({ type: 'meld', cardIds: addable.map((c) => c.id) });
     }
-    const x = hand.find(isCoringa);
+    const x = hand.find((c) => isCoringa(c) && c.suit === su);
     const obrigN = addable.filter(isMandatory).length;
     if (!alreadyHas && x && addable.length >= 2 && (obrigN >= 1 || bigHand)) {
       candidates.push({ type: 'meld', cardIds: [...addable, x].map((c) => c.id) });

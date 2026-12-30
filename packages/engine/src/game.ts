@@ -65,7 +65,7 @@ export function canUseCard(s: GameState, player: number, card: Card): boolean {
   const hand = s.hands[player]!;
   for (const m of teamMelds(s, team)) {
     if (isCoringa(card)) {
-      if (!m.cards.some(isCoringa)) return true;
+      if (m.suit === card.suit && !m.cards.some(isCoringa)) return true;
     } else if (m.suit === card.suit && !m.cards.some((c) => c.value === card.value)) return true;
   }
   const first = (suit: Suit) => !s.opened.includes(openKey(team, suit));
@@ -76,13 +76,12 @@ export function canUseCard(s: GameState, player: number, card: Card): boolean {
       if (isCoringa(c)) continue;
       if (c.suit === suit && !seen.has(c.value)) { seen.add(c.value); pool.push(c); }
     }
-    const x = base.some(isCoringa) ? undefined : hand.find(isCoringa);
+    const x = base.some(isCoringa) ? undefined : hand.find((c) => isCoringa(c) && c.suit === suit);
     const all = [...base, ...pool, ...(x ? [x] : [])];
     if (all.length < 3) return false;
     return !first(suit) || hasMandatoryOrCoringa(all);
   };
-  if (isCoringa(card)) return (['R', 'D', 'E', 'L'] as Suit[]).some((su) => tryOpen(su, [card]));
-  return tryOpen(card.suit, [card]);
+  return tryOpen(card.suit, [card]); // o Coringa só abre jogo na própria moeda
 }
 
 /**
@@ -100,7 +99,7 @@ export function findPlayUsing(s: GameState, cardId: string): Action | null {
     const a: Action = { type: 'add', meldId: m.id, cardIds: [cardId] };
     if (legal(a)) return a;
   }
-  const suits: Suit[] = isCoringa(card) ? ['R', 'D', 'E', 'L'] : [card.suit];
+  const suits: Suit[] = [card.suit];
   for (const suit of suits) {
     const seen = new Set<unknown>(isCoringa(card) ? [] : [card.value]);
     const pool: Card[] = [];
@@ -108,7 +107,7 @@ export function findPlayUsing(s: GameState, cardId: string): Action | null {
       if (c.id === cardId || isCoringa(c)) continue;
       if (c.suit === suit && !seen.has(c.value)) { seen.add(c.value); pool.push(c); }
     }
-    const x = isCoringa(card) ? undefined : hand.find((c) => isCoringa(c));
+    const x = isCoringa(card) ? undefined : hand.find((c) => isCoringa(c) && c.suit === suit);
     const extra = x ? [...pool, x] : pool;
     const n = extra.length;
     for (let mask = 1; mask < 1 << n; mask++) {
@@ -324,7 +323,8 @@ export function publicView(s: GameState, viewer: number) {
     config: s.config, round: s.round, current: s.current, phase: s.phase,
     hand: s.hands[viewer]!, handSizes: s.hands.map((h) => h.length),
     deckCount: s.deck.length, markets: s.markets, melds: s.melds,
-    dividends: s.dividends.map((d) => ({ owner: d.owner, taken: d.taken, count: d.cards.length })),
+    // Dividendos ficam com as cartas à vista até serem pegos
+    dividends: s.dividends.map((d) => ({ owner: d.owner, taken: d.taken, count: d.cards.length, cards: d.cards })),
     capitalized: s.capitalized, tax: s.tax, scores: s.scores,
     mustUse: s.mustUse, forcedMarket: s.forcedMarket,
     roundResult: s.roundResult, winner: s.winner,

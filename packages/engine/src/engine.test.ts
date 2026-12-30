@@ -111,6 +111,25 @@ describe('turno', () => {
   });
 });
 
+describe('Coringa só na própria moeda', () => {
+  const base = () => newGame(defaultConfig(2), 9);
+
+  it('não entra em jogo de outra moeda, nem ao abrir nem ao adicionar', () => {
+    const s = withHand(base(), [...hand('D', [5, 10]), c('R', 'X')]);
+    expect(applyAction(s, { type: 'meld', cardIds: ['D5-0', 'D10-0', 'RX-0'] }).ok).toBe(false);
+    s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20]) });
+    s.opened.push('0:D');
+    expect(applyAction(s, { type: 'add', meldId: 1, cardIds: ['RX-0'] }).ok).toBe(false);
+    expect(canUseCard(s, 0, c('R', 'X'))).toBe(false);
+  });
+
+  it('entra no jogo da própria moeda', () => {
+    const s = withHand(base(), [...hand('R', [5, 10]), c('R', 'X'), ...hand('D', [1, 2, 20, 50])]);
+    expect(applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'RX-0'] }).ok).toBe(true);
+    expect(canUseCard(s, 0, c('R', 'X'))).toBe(true);
+  });
+});
+
 describe('Capitalizar, Liquidar e Imposto', () => {
   const base = () => newGame(defaultConfig(2), 9);
 

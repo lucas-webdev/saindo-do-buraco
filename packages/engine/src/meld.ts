@@ -5,7 +5,7 @@ export type CardsCheck = { ok: true; suit: Suit } | { ok: false; error: string }
 
 /**
  * Um jogo: mesmo naipe, valores sem repetir, no máximo 1 Coringa.
- * O Coringa é universal (vale em qualquer naipe).
+ * O Coringa só vale na própria moeda: o Coringa do Real só entra em jogos de Real, e assim por diante.
  */
 export function checkCards(cards: Card[]): CardsCheck {
   const naturals = cards.filter((c) => !isCoringa(c));
@@ -13,6 +13,7 @@ export function checkCards(cards: Card[]): CardsCheck {
   if (naturals.length === 0) return { ok: false, error: 'Um jogo precisa de ao menos 1 carta natural' };
   const suit = naturals[0]!.suit;
   if (naturals.some((c) => c.suit !== suit)) return { ok: false, error: 'Todas as cartas devem ser do mesmo naipe' };
+  if (cards.some((c) => isCoringa(c) && c.suit !== suit)) return { ok: false, error: 'O Coringa só pode ser usado na própria moeda' };
   const values = new Set(naturals.map((c) => c.value));
   if (values.size !== naturals.length) return { ok: false, error: 'Não pode repetir valor no mesmo jogo' };
   return { ok: true, suit };

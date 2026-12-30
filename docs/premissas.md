@@ -5,7 +5,7 @@ e cada item pode ser mudado depois de playtest.
 
 | # | Premissa | Onde está no código |
 |---|---|---|
-| 1 | O Coringa é universal (vale em qualquer moeda). | `packages/engine/src/meld.ts` |
+| 1 | O Coringa só vale na própria moeda (o Coringa do Real só entra em jogos de Real). | `packages/engine/src/meld.ts` |
 | 2 | Todo jogo novo exige 3 ou mais cartas e valores distintos. A exigência de obrigatória ou Coringa vale só na primeira abertura de cada moeda por jogador ou dupla. | `game.ts`, ação `meld` |
 | 3 | "1 qualquer" na condição de Liquidar significa outro Investimento (Completo ou Fundo). | `meetsLiquidar` |
 | 4 | Só conta como "ficar sem cartas" esvaziar a mão jogando. Esvaziar descartando não tem efeito. | `handleEmptyHand` |

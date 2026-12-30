@@ -25,6 +25,8 @@ Cada jogador recebe 8 cartas. Os Dividendos são reservas de 8 cartas, colocadas
 | 4 jogadores individual | 2, compartilhados |
 | 4 jogadores em dupla | 2, um para cada dupla |
 
+Os Dividendos ficam sobre a mesa com as cartas à vista, empilhadas, até alguém pegá-los.
+
 Duas pilhas de Mercado (descarte) começam vazias. O resto das cartas forma o monte de compra
 (56 cartas com 2 jogadores, 48 com 3 e 40 com 4).
 
@@ -46,6 +48,7 @@ Para abrir uma moeda pela primeira vez: mínimo de 3 cartas, todas do mesmo naip
 daquele naipe. Em dupla, a abertura vale para a dupla inteira.
 
 Dentro de um jogo não pode repetir valor. Cada jogo aceita no máximo 1 Coringa.
+O Coringa só vale na própria moeda: o Coringa do Real só entra em jogos de Real, o do Dólar só em jogos de Dólar, e assim por diante.
 
 ## Investimentos
 
