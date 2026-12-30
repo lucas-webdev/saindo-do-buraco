@@ -1,4 +1,4 @@
-export type Suit = 'R' | 'D' | 'E' | 'L'; // Real, Dólar, Euro, Libra
+export type Suit = 'R' | 'D' | 'E' | 'L' | 'Y'; // Real, Dólar, Euro, Libra, Iene
 export type Value = 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200 | 500 | 1000;
 export type CardValue = Value | 'X'; // X = Coringa
 
@@ -38,6 +38,11 @@ export interface TeamRoundScore {
   investimentos: number;
   tableCards: number;
   tableCardsPoints: number;
+  /** bônus por Completos com 8 ou mais cartas */
+  sizeBonus: number;
+  /** moeda da Carteira secreta do time e o bônus que ela rendeu */
+  carteiraSuit: Suit;
+  carteira: number;
   liquidar: number;
   noDividend: number;
   handCards: number;
@@ -57,7 +62,10 @@ export interface GameState {
   seed: number;
   round: number;
   deck: Card[];
-  markets: [Card[], Card[]];
+  /** o único Mercado (pilha de descarte) */
+  market: Card[];
+  /** Carteira secreta por time: moeda que rende bônus se virar Investimento */
+  carteira: Suit[];
   hands: Card[][];
   melds: Meld[];
   dividends: Dividend[];
@@ -71,8 +79,6 @@ export interface GameState {
   phase: Phase;
   /** carta tirada do topo do Mercado que precisa ser usada na primeira jogada */
   mustUse: string | null;
-  /** Mercado em que o descarte é obrigatório (após Lixar tudo) */
-  forcedMarket: 0 | 1 | null;
   nextMeldId: number;
   /** pontuação acumulada por time */
   scores: number[];
@@ -82,10 +88,10 @@ export interface GameState {
 
 export type Action =
   | { type: 'drawDeck' }
-  | { type: 'takeTop'; market: 0 | 1 }
-  | { type: 'takeAll'; market: 0 | 1 }
+  | { type: 'takeTop' }
+  | { type: 'takeAll' }
   | { type: 'meld'; cardIds: string[] }
   | { type: 'add'; meldId: number; cardIds: string[] }
-  | { type: 'discard'; cardId: string; market: 0 | 1 };
+  | { type: 'discard'; cardId: string };
 
 export type Result = { ok: true; state: GameState } | { ok: false; error: string };

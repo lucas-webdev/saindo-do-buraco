@@ -1,5 +1,5 @@
 import type { Card, Suit } from './types';
-import { isCoringa, isMandatory } from './deck';
+import { SIZE_BONUS, isCoringa, isMandatory } from './deck';
 
 export type CardsCheck = { ok: true; suit: Suit } | { ok: false; error: string };
 
@@ -32,6 +32,17 @@ export function classify(cards: Card[]): MeldKind {
   if (obrig >= 3) return 'completo';
   if (obrig === 2 && hasX) return 'fundo';
   return 'none';
+}
+
+/** Completo perfeito: Completo com as 4 obrigatórias naturais (5, 10, 20 e 50). Libera o Liquidar. */
+export function isPerfeito(cards: Card[]): boolean {
+  return classify(cards) === 'completo' && cards.filter(isMandatory).length >= 4;
+}
+
+/** Bônus por tamanho: só Completos com 8 ou mais cartas. */
+export function sizeBonus(cards: Card[]): number {
+  if (classify(cards) !== 'completo') return 0;
+  return SIZE_BONUS[Math.min(cards.length, 11)] ?? 0;
 }
 
 export function hasMandatoryOrCoringa(cards: Card[]): boolean {

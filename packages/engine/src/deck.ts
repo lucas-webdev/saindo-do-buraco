@@ -1,12 +1,17 @@
 import type { Card, Suit, Value } from './types';
 
-export const SUITS: Suit[] = ['R', 'D', 'E', 'L'];
+export const SUITS: Suit[] = ['R', 'D', 'E', 'L', 'Y'];
 export const VALUES: Value[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 export const MANDATORY: ReadonlySet<number> = new Set([5, 10, 20, 50]);
 export const TAX_PENALTY = [0, -5, -15, -30, -50, -75] as const;
-export const TAX_THRESHOLD = 15;
+export const TAX_THRESHOLD = 17;
+/** Bônus por tamanho de um Completo (número de cartas). O máximo é 11: 10 valores e o Coringa. */
+export const SIZE_BONUS: Readonly<Record<number, number>> = { 8: 20, 9: 40, 10: 70, 11: 100 };
+/** Carteira secreta: bônus se o time tiver Completo (ou só Fundo) na moeda sorteada. */
+export const CARTEIRA_COMPLETO = 50;
+export const CARTEIRA_FUNDO = 25;
 
-/** 4 moedas x (10 valores + Coringa) x 2 cópias = 88 cartas. */
+/** 5 moedas x (10 valores + Coringa) x 2 cópias = 110 cartas. */
 export function createDeck(): Card[] {
   const cards: Card[] = [];
   for (const suit of SUITS) {

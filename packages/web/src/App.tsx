@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  applyAction, botAction, classify, defaultConfig, newGame, nextRound, teamCount, teamOf, TAX_PENALTY, TAX_THRESHOLD,
+  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, newGame, nextRound, sizeBonus, teamCount, teamOf,
+  TAX_PENALTY, TAX_THRESHOLD,
 } from '@saindo/engine';
 import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
 
 const HUMAN = 0;
-const SUIT_ORDER = { R: 0, D: 1, E: 2, L: 3 } as const;
-const SUIT_NAME = { R: 'Real', D: 'Dólar', E: 'Euro', L: 'Libra' } as const;
+const SUIT_ORDER = { R: 0, D: 1, E: 2, L: 3, Y: 4 } as const;
+const SUIT_NAME = { R: 'Real', D: 'Dólar', E: 'Euro', L: 'Libra', Y: 'Iene' } as const;
 const img = (name: string) => `${import.meta.env.BASE_URL}cards/${name}.webp`;
 const cardImg = (c: Card) => img(c.value === 'X' ? `X${c.suit}` : `${c.suit}${c.value}`);
 const cardLabel = (c: Card) => `${c.value === 'X' ? 'Coringa' : c.value} ${SUIT_NAME[c.suit]}`;
@@ -29,17 +30,31 @@ function teamName(cfg: Config, t: number) {
 function describe(a: Action, who: string): string {
   switch (a.type) {
     case 'drawDeck': return `${who} comprou do monte`;
-    case 'takeTop': return `${who} lixou 1 do Mercado ${a.market + 1}`;
-    case 'takeAll': return `${who} lixou o Mercado ${a.market + 1} inteiro`;
+    case 'takeTop': return `${who} lixou 1 do Mercado`;
+    case 'takeAll': return `${who} lixou o Mercado inteiro`;
     case 'meld': return `${who} abriu um jogo`;
     case 'add': return `${who} adicionou a um jogo`;
-    case 'discard': return `${who} descartou no Mercado ${a.market + 1}`;
+    case 'discard': return `${who} descartou no Mercado`;
   }
 }
 
 function CardView({
   card, selected, onClick, small, hint,
 }: { card: Card; selected?: boolean; onClick?: () => void; small?: boolean; hint?: boolean }) {
+  if (card.suit === 'Y') {
+    // Arte provisória do Iene, desenhada em CSS até existir a ilustração
+    const label = card.value === 'X' ? 'X' : String(card.value);
+    return (
+      <div
+        className={`card ycard${small ? ' small' : ''}${selected ? ' selected' : ''}${hint ? ' hint' : ''}${onClick ? ' clickable' : ''}`}
+        role="img" aria-label={cardLabel(card)} title={cardLabel(card)} onClick={onClick}
+      >
+        <span className="yc tl">¥<b>{label}</b>{isMandatory(card) && <i>★</i>}</span>
+        <span className="ybag" aria-hidden="true">¥</span>
+        <span className="yc br">¥<b>{label}</b></span>
+      </div>
+    );
+  }
   return (
     <img
       className={`card${small ? ' small' : ''}${selected ? ' selected' : ''}${hint ? ' hint' : ''}${onClick ? ' clickable' : ''}`}
@@ -57,6 +72,8 @@ function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void;
         {SUIT_NAME[meld.suit]}
         {kind === 'completo' && <span className="badge gold">Completo +100</span>}
         {kind === 'fundo' && <span className="badge silver">Fundo +50</span>}
+        {isPerfeito(meld.cards) && <span className="badge gold" title="Tem as 4 obrigatórias: libera o Liquidar">Perfeito</span>}
+        {sizeBonus(meld.cards) > 0 && <span className="badge silver">+{sizeBonus(meld.cards)} tamanho</span>}
       </div>
       <div className="meld-cards">
         {sorted.map((c) => <CardView key={c.id} card={c} small />)}
@@ -87,6 +104,7 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
       <p className="sub">Jogo de cartas inspirado em Buraco. Chegue a 600 pontos.</p>
       <div className="coins">
         {(['R', 'D', 'E', 'L'] as const).map((s) => <img key={s} src={img(`${s}100`)} alt={SUIT_NAME[s]} />)}
+        <CardView card={{ id: 'Y100-0', suit: 'Y', value: 100 }} />
       </div>
       <h3>Jogadores</h3>
       <div className="choices">
@@ -106,11 +124,12 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
       <details className="rules">
         <summary>Resumo das regras</summary>
         <ul>
-          <li>Cada turno: comprar, jogar e descartar. Você pode comprar do monte, lixar 1 (usar na hora) ou lixar a pilha toda (e descartar de volta nela).</li>
-          <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa.</li>
-          <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100). Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
-          <li>Ficou sem cartas: pega o Dividendo e segue. Quando todos os Dividendos acabarem, quem ficar sem cartas liquida a rodada.</li>
-          <li>Imposto: terminar o turno com 15 ou mais cartas avança sua carta de Imposto.</li>
+          <li>Cada turno: comprar, jogar e descartar. Você pode comprar do monte, lixar 1 do Mercado (usar na hora) ou lixar a pilha toda.</li>
+          <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa. O Coringa só vale na própria moeda.</li>
+          <li>Investimento Completo: 7 cartas com 3+ obrigatórias (+100), com bônus de tamanho a partir de 8 cartas. Fundo Emergencial: 2 obrigatórias + Coringa (+50).</li>
+          <li>Carteira secreta: você recebe uma moeda em segredo. Completo nela rende +50 e Fundo +25 no fim da rodada.</li>
+          <li>Ficou sem cartas: pega o Dividendo (que fica à vista) e segue. Quando todos os Dividendos acabarem, liquida a rodada quem ficar sem cartas com 1 Completo perfeito (as 4 obrigatórias) mais outro Investimento.</li>
+          <li>Imposto: terminar o turno com 17 ou mais cartas avança sua carta de Imposto.</li>
         </ul>
       </details>
     </div>
@@ -137,6 +156,8 @@ function RoundSummary({ s, onNext, onQuit, onClose }: { s: GameState; onNext: ()
             {([
               ['Investimentos', (x: typeof r.teams[number]) => x.investimentos],
               ['Cartas na mesa', (x: typeof r.teams[number]) => x.tableCardsPoints],
+              ['Bônus de tamanho', (x: typeof r.teams[number]) => x.sizeBonus],
+              ['Carteira', (x: typeof r.teams[number]) => `${x.carteira} (${SUIT_NAME[x.carteiraSuit]})`],
               ['Liquidar', (x: typeof r.teams[number]) => x.liquidar],
               ['Sem Dividendo', (x: typeof r.teams[number]) => x.noDividend],
               ['Cartas na mão', (x: typeof r.teams[number]) => x.handPenalty],
@@ -218,18 +239,15 @@ export function App() {
   const hintText = !myTurn
     ? `Vez de ${playerName(s.config, s.current)}...`
     : s.phase === 'draw'
-      ? 'Sua vez: compre do monte, lixe 1 carta ou lixe um Mercado inteiro.'
+      ? 'Sua vez: compre do monte, lixe 1 carta ou lixe o Mercado inteiro.'
       : s.mustUse
         ? 'Use a carta destacada (do Mercado) na sua primeira jogada.'
-        : s.forcedMarket !== null
-          ? `Jogue o que quiser e descarte no Mercado ${s.forcedMarket + 1}.`
-          : 'Selecione cartas para abrir um jogo ou adicionar a um jogo seu. Depois descarte 1 carta.';
-  const forced = s.forcedMarket;
+        : 'Selecione cartas para abrir um jogo ou adicionar a um jogo seu. Depois descarte 1 carta.';
   const handCount = s.hands[HUMAN]!.length;
 
-  const discard = (market: 0 | 1) => {
+  const discard = () => {
     if (selected.length !== 1) { setError('Selecione exatamente 1 carta para descartar'); return; }
-    run({ type: 'discard', cardId: selected[0]!, market });
+    run({ type: 'discard', cardId: selected[0]! });
   };
 
   return (
@@ -268,24 +286,18 @@ export function App() {
             <span>Monte</span><b>{s.deck.length}</b>
           </div>
         </div>
-        {([0, 1] as const).map((m) => {
-          const pile = s.markets[m];
-          const top = pile[pile.length - 1];
-          return (
-            <div key={m} className={`pile${forced === m ? ' forced' : ''}`}>
-              {top
-                ? <CardView card={top} onClick={myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop', market: m }) : undefined} />
-                : <div className="card empty">vazio</div>}
-              <div className="pile-meta">Mercado {m + 1} ({pile.length})</div>
-              {myTurn && s.phase === 'draw' && pile.length > 0 && (
-                <button className="tiny" onClick={() => run({ type: 'takeAll', market: m })}>Lixar tudo</button>
-              )}
-              {myTurn && s.phase === 'play' && (forced === null || forced === m) && !s.mustUse && (
-                <button className="tiny" onClick={() => discard(m)}>Descartar aqui</button>
-              )}
-            </div>
-          );
-        })}
+        <div className="pile">
+          {s.market.length > 0
+            ? <CardView card={s.market[s.market.length - 1]!} onClick={myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop' }) : undefined} />
+            : <div className="card empty">vazio</div>}
+          <div className="pile-meta">Mercado ({s.market.length})</div>
+          {myTurn && s.phase === 'draw' && s.market.length > 0 && (
+            <button className="tiny" onClick={() => run({ type: 'takeAll' })}>Lixar tudo</button>
+          )}
+          {myTurn && s.phase === 'play' && !s.mustUse && (
+            <button className="tiny" onClick={() => discard()}>Descartar aqui</button>
+          )}
+        </div>
         {s.dividends.map((d, i) => (
           <DividendView key={i} d={d}
             label={d.owner === null ? 'compartilhado' : teamName(s.config, d.owner)} />
@@ -330,8 +342,9 @@ export function App() {
           <span className={handCount >= TAX_THRESHOLD ? 'warn' : ''}>
             Imposto
             <img src={img(`tax${s.tax[HUMAN]}`)} alt="" className="taxcard" />
-            {handCount >= TAX_THRESHOLD && ' (terminar com 15+ avança)'}
+            {handCount >= TAX_THRESHOLD && ` (terminar com ${TAX_THRESHOLD}+ avança)`}
           </span>
+          <span className="carteira">Carteira secreta: <b>{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
           <span>{s.capitalized[myTeam] ? 'Você já Capitalizou' : 'Dividendo disponível'}</span>
         </div>
         <div className="hand">

@@ -12,4 +12,4 @@ e cada item pode ser mudado depois de playtest.
 | 5 | Quem já Capitalizou e esvazia a mão de novo, com Dividendos ainda disponíveis, tem a jogada recusada (precisa manter uma carta). | `handleEmptyHand` |
 | 6 | Monte esgotado encerra a rodada sem Liquidar, e a pontuação é calculada normalmente. | `endTurn` |
 | 7 | Empate em 600 ou mais: joga-se mais uma rodada. | `finishRound` |
-| 8 | Os Dividendos têm 8 cartas, o mesmo tamanho da mão inicial. | `dealRound` |
+| 8 | Os Dividendos têm 10 cartas, o mesmo tamanho da mão inicial. | `dealRound` |

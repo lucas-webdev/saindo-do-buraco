@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyAction, canUseCard, classify, createDeck, defaultConfig, meetsLiquidar, newGame, publicView,
+  applyAction, canUseCard, classify, createDeck, defaultConfig, isPerfeito, meetsLiquidar, newGame, publicView, sizeBonus,
 } from './index';
 import type { Card, GameState } from './index';
 import { simulate } from './sim';
@@ -16,25 +16,28 @@ function withHand(s: GameState, cards: Card[], player = s.current): GameState {
 }
 
 describe('baralho e preparação', () => {
-  it('tem 88 cartas: 4 moedas x 11 x 2', () => {
+  it('tem 110 cartas: 5 moedas x 11 x 2', () => {
     const d = createDeck();
-    expect(d).toHaveLength(88);
-    expect(new Set(d.map((x) => x.id)).size).toBe(88);
-    expect(d.filter((x) => x.value === 'X')).toHaveLength(8);
+    expect(d).toHaveLength(110);
+    expect(new Set(d.map((x) => x.id)).size).toBe(110);
+    expect(d.filter((x) => x.value === 'X')).toHaveLength(10);
+    expect(new Set(d.map((x) => x.suit)).size).toBe(5);
   });
 
   it.each([
-    [2, false, 56, 2, [0, 1]],
-    [3, false, 48, 2, [null, null]],
-    [4, false, 40, 2, [null, null]],
-    [4, true, 40, 2, [0, 1]],
+    [2, false, 70, 2, [0, 1]],
+    [3, false, 60, 2, [null, null]],
+    [4, false, 50, 2, [null, null]],
+    [4, true, 50, 2, [0, 1]],
   ] as const)('%i jogadores (dupla=%s): monte %i', (players, teams, deck, nDiv, owners) => {
     const s = newGame(defaultConfig(players, teams), 1);
     expect(s.deck).toHaveLength(deck);
     expect(s.dividends).toHaveLength(nDiv);
     expect(s.dividends.map((d) => d.owner)).toEqual(owners);
-    expect(s.hands.every((h) => h.length === 8)).toBe(true);
-    expect(s.dividends.every((d) => d.cards.length === 8)).toBe(true);
+    expect(s.hands.every((h) => h.length === 10)).toBe(true);
+    expect(s.dividends.every((d) => d.cards.length === 10)).toBe(true);
+    expect(s.carteira).toHaveLength(s.capitalized.length);
+    expect(new Set(s.carteira).size).toBe(s.carteira.length);
   });
 });
 
@@ -61,7 +64,7 @@ describe('turno', () => {
   const base = () => newGame(defaultConfig(2), 7);
 
   it('exige comprar antes de jogar', () => {
-    const r = applyAction(base(), { type: 'discard', cardId: base().hands[0]![0]!.id, market: 0 });
+    const r = applyAction(base(), { type: 'discard', cardId: base().hands[0]![0]!.id });
     expect(r.ok).toBe(false);
   });
 
@@ -80,34 +83,35 @@ describe('turno', () => {
 
   it('Lixar 1: a carta precisa ser usada na primeira jogada', () => {
     let s = base();
-    s.markets[0] = [c('R', 5)];
+    s.market = [c('R', 5)];
     s.hands[0] = [...hand('R', [10, 20]), ...hand('D', [1, 2, 100])];
-    const r = applyAction(s, { type: 'takeTop', market: 0 });
+    const r = applyAction(s, { type: 'takeTop' });
     expect(r.ok).toBe(true);
     const t = (r as { state: GameState }).state;
     expect(t.mustUse).toBe('R5-0');
-    expect(applyAction(t, { type: 'discard', cardId: 'D1-0', market: 1 }).ok).toBe(false);
+    expect(applyAction(t, { type: 'discard', cardId: 'D1-0' }).ok).toBe(false);
     expect(applyAction(t, { type: 'meld', cardIds: ['R10-0', 'R20-0', 'R5-0'] }).ok).toBe(true);
   });
 
   it('Lixar 1 é recusado se a carta não puder ser usada', () => {
     const s = base();
-    s.markets[0] = [c('E', 1000)];
+    s.market = [c('E', 1000)];
     s.hands[0] = hand('R', [1, 2]);
     expect(canUseCard(s, 0, c('E', 1000))).toBe(false);
-    expect(applyAction(s, { type: 'takeTop', market: 0 }).ok).toBe(false);
+    expect(applyAction(s, { type: 'takeTop' }).ok).toBe(false);
   });
 
-  it('Lixar tudo: descarte obrigatório na mesma pilha', () => {
+  it('Lixar tudo leva a pilha do único Mercado e o descarte volta para ele', () => {
     const s = base();
-    s.markets[1] = [c('R', 1), c('R', 2)];
-    const r = applyAction(s, { type: 'takeAll', market: 1 });
+    s.market = [c('R', 1), c('R', 2)];
+    const r = applyAction(s, { type: 'takeAll' });
     expect(r.ok).toBe(true);
-    const t = (r as { state: GameState }).state;
-    expect(t.hands[0]).toHaveLength(10);
-    const id = t.hands[0]![0]!.id;
-    expect(applyAction(t, { type: 'discard', cardId: id, market: 0 }).ok).toBe(false);
-    expect(applyAction(t, { type: 'discard', cardId: id, market: 1 }).ok).toBe(true);
+    const tt = (r as { state: GameState }).state;
+    expect(tt.hands[0]).toHaveLength(12);
+    expect(tt.market).toHaveLength(0);
+    const id = tt.hands[0]![0]!.id;
+    const u = (applyAction(tt, { type: 'discard', cardId: id }) as { state: GameState }).state;
+    expect(u.market.map((x) => x.id)).toEqual([id]);
   });
 });
 
@@ -138,7 +142,7 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     const r = applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] });
     expect(r.ok).toBe(true);
     const t = (r as { state: GameState }).state;
-    expect(t.hands[0]).toHaveLength(8);
+    expect(t.hands[0]).toHaveLength(10);
     expect(t.capitalized[0]).toBe(true);
     expect(t.dividends[0]!.taken).toBe(true);
     expect(t.phase).toBe('play');
@@ -146,10 +150,10 @@ describe('Capitalizar, Liquidar e Imposto', () => {
 
   it('descartar a última carta também Capitaliza e passa a vez', () => {
     const s = withHand(base(), hand('R', [5]));
-    const r = applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 });
+    const r = applyAction(s, { type: 'discard', cardId: 'R5-0' });
     expect(r.ok).toBe(true);
     const t = (r as { state: GameState }).state;
-    expect(t.hands[0]).toHaveLength(8);
+    expect(t.hands[0]).toHaveLength(10);
     expect(t.capitalized[0]).toBe(true);
     expect(t.dividends[0]!.taken).toBe(true);
     expect(t.current).toBe(1);
@@ -160,7 +164,7 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     const s = withHand(base(), hand('R', [5]));
     s.capitalized[0] = true;
     s.dividends[0]!.taken = true;
-    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 }) as { state: GameState }).state;
+    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0' }) as { state: GameState }).state;
     expect(t.hands[0]).toHaveLength(0);
     expect(t.current).toBe(1);
   });
@@ -169,9 +173,9 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     const s = withHand(base(), hand('R', [5]));
     s.dividends.forEach((d) => (d.taken = true));
     s.capitalized = [true, true];
-    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });
-    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 100, 200, 500, 1000]) });
-    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0', market: 0 }) as { state: GameState }).state;
+    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
+    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 50, 100, 200, 500]) });
+    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0' }) as { state: GameState }).state;
     expect(t.roundResult?.liquidatedBy).toBe(0);
     expect(['roundOver', 'gameOver']).toContain(t.phase);
   });
@@ -183,11 +187,11 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] }).ok).toBe(false);
   });
 
-  it('Liquidar exige 1 Completo + 1 qualquer (2 jogadores)', () => {
+  it('Liquidar exige 1 Completo perfeito + outro Investimento (2 jogadores)', () => {
     const s = withHand(base(), hand('R', [5, 10, 20]));
     s.dividends.forEach((d) => (d.taken = true));
     s.capitalized = [true, true];
-    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });
+    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
     expect(meetsLiquidar(s, 0)).toBe(false);
     expect(applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] }).ok).toBe(false);
     s.melds.push({
@@ -206,9 +210,9 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(team0.noDividend).toBe(0);
   });
 
-  it.each([2, 3])('%i jogadores: Completo + Completo ou Fundo libera, Completo + jogo comum não', (players) => {
+  it.each([2, 3] as const)('%i jogadores: Completo + Completo ou Fundo libera, Completo + jogo comum não', (players) => {
     const s = newGame(defaultConfig(players), 5);
-    const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 100, 200, 500, 1000]) });
+    const completo = (id: number, suit: Card['suit']) => ({ id, team: 0, suit, cards: hand(suit, [5, 10, 20, 50, 100, 200, 500]) });
     s.melds.push(completo(1, 'D'));
     expect(meetsLiquidar(s, 0)).toBe(false);
     s.melds.push({ id: 2, team: 0, suit: 'E', cards: hand('E', [5, 10, 20]) });
@@ -220,22 +224,22 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(meetsLiquidar(s, 0)).toBe(true); // Completo + Completo
   });
 
-  it('4 individual: basta 1 Completo', () => {
+  it('4 individual: basta 1 Completo perfeito', () => {
     const s = newGame(defaultConfig(4), 3);
-    s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });
+    s.melds.push({ id: 1, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
     expect(meetsLiquidar(s, 0)).toBe(true);
   });
 
-  it('Imposto avança ao terminar o turno com 15 ou mais cartas', () => {
-    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20, 50])]);
-    expect(s.hands[0]).toHaveLength(16);
-    const r = applyAction(s, { type: 'discard', cardId: 'R1-0', market: 0 });
+  it('Imposto avança ao terminar o turno com 17 ou mais cartas', () => {
+    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20, 50]), ...hand('E', [1, 2])]);
+    expect(s.hands[0]).toHaveLength(18);
+    const r = applyAction(s, { type: 'discard', cardId: 'R1-0' });
     expect((r as { state: GameState }).state.tax[0]).toBe(1);
   });
 
-  it('Imposto não avança com 14 cartas', () => {
-    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20])]);
-    const r = applyAction(s, { type: 'discard', cardId: 'R1-0', market: 0 });
+  it('Imposto não avança com 16 cartas ao fim do turno', () => {
+    const s = withHand(base(), [...hand('R', [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]), ...hand('D', [1, 2, 5, 10, 20, 50]), ...hand('E', [1])]);
+    const r = applyAction(s, { type: 'discard', cardId: 'R1-0' });
     expect((r as { state: GameState }).state.tax[0]).toBe(0);
   });
 
@@ -243,15 +247,78 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     let s = withHand(base(), hand('R', [5, 10, 20]));
     s.dividends.forEach((d) => (d.taken = true));
     s.capitalized = [true, false];
+    s.carteira = ['Y', 'Y'];
     s.tax = [0, 3];
     s.hands[1] = hand('D', [1, 2]);
-    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 100, 200, 500, 1000]) });
-    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 100, 200, 500, 1000]) });
+    s.melds.push({ id: 90, team: 0, suit: 'D', cards: hand('D', [5, 10, 20, 50, 100, 200, 500]) });
+    s.melds.push({ id: 91, team: 0, suit: 'E', cards: hand('E', [5, 10, 20, 50, 100, 200, 500]) });
     const r = applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] });
     s = (r as { state: GameState }).state;
     const [a, b] = s.roundResult!.teams;
     expect(a!.total).toBe(200 + 17 * 5 + 50);
     expect(b!.total).toBe(-25 - 10 - 30);
+  });
+});
+
+describe('Liquidar perfeito, tamanho e Carteira', () => {
+  const base = () => newGame(defaultConfig(2), 9);
+  const naoPerfeito = hand('D', [5, 10, 20, 100, 200, 500, 1000]);
+  const perfeito = hand('E', [5, 10, 20, 50, 100, 200, 500]);
+
+  it('Completo comum não libera o Liquidar, só o perfeito', () => {
+    const s = base();
+    s.melds.push({ id: 1, team: 0, suit: 'D', cards: naoPerfeito });
+    s.melds.push({ id: 2, team: 0, suit: 'R', cards: hand('R', [5, 10, 20, 200, 500, 1000, 100]) });
+    expect(meetsLiquidar(s, 0)).toBe(false);
+    s.melds.push({ id: 3, team: 0, suit: 'E', cards: perfeito });
+    expect(meetsLiquidar(s, 0)).toBe(true);
+  });
+
+  it('as 4 obrigatórias precisam ser naturais: Coringa não conta', () => {
+    expect(isPerfeito([...hand('E', [5, 10, 20, 100, 200, 500]), c('E', 'X')])).toBe(false);
+    expect(isPerfeito(perfeito)).toBe(true);
+  });
+
+  it('bônus por tamanho: 7 não rende, 8 a 11 sim, Fundo não', () => {
+    expect(sizeBonus(perfeito)).toBe(0);
+    expect(sizeBonus([...perfeito, c('E', 1000)])).toBe(20);
+    expect(sizeBonus([...perfeito, c('E', 1000), c('E', 1)])).toBe(40);
+    expect(sizeBonus([...perfeito, c('E', 1000), c('E', 1), c('E', 2)])).toBe(70);
+    expect(sizeBonus([...perfeito, c('E', 1000), c('E', 1), c('E', 2), c('E', 'X')])).toBe(100);
+    expect(sizeBonus([...hand('E', [5, 10, 100, 200, 500, 1000]), c('E', 'X'), c('E', 1)])).toBe(0);
+  });
+
+  const fim = (s: GameState) => {
+    s.dividends.forEach((d) => (d.taken = true));
+    s.capitalized = [true, true];
+    s.hands[0] = hand('R', [5]);
+    s.phase = 'play';
+    return (applyAction(s, { type: 'discard', cardId: 'R5-0' }) as { state: GameState }).state.roundResult;
+  };
+
+  it('Carteira: Completo na moeda rende 50, só Fundo 25, nada 0; bônus de tamanho entra no total', () => {
+    const s = base();
+    s.carteira = ['E', 'R'];
+    s.melds.push({ id: 1, team: 0, suit: 'E', cards: [...perfeito, c('E', 1000)] });
+    s.melds.push({ id: 2, team: 0, suit: 'D', cards: naoPerfeito });
+    const r = fim(s)!;
+    expect(r.teams[0]!.carteira).toBe(50);
+    expect(r.teams[0]!.sizeBonus).toBe(20);
+    expect(r.teams[0]!.carteiraSuit).toBe('E');
+    expect(r.teams[1]!.carteira).toBe(0);
+    const s2 = base();
+    s2.carteira = ['L', 'R'];
+    s2.melds.push({ id: 1, team: 0, suit: 'L', cards: [...hand('L', [5, 10, 100, 200, 500, 1000]), c('L', 'X')] });
+    s2.melds.push({ id: 2, team: 0, suit: 'E', cards: perfeito });
+    expect(fim(s2)!.teams[0]!.carteira).toBe(25);
+  });
+
+  it('a Carteira do adversário não aparece na visão pública', () => {
+    const s = base();
+    s.carteira = ['E', 'R'];
+    expect(publicView(s, 0).carteira).toBe('E');
+    expect(publicView(s, 1).carteira).toBe('R');
+    expect(Array.isArray(publicView(s, 0).carteira)).toBe(false); // só a do próprio time, nunca a lista
   });
 });
 

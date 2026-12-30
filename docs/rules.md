@@ -8,7 +8,7 @@ Pontos ainda em aberto estão em [premissas.md](premissas.md).
 
 ## Componentes
 
-88 cartas. São 4 moedas (naipes): Real (R$), Dólar ($), Euro (€) e Libra (£).
+110 cartas. São 5 moedas (naipes): Real (R$), Dólar ($), Euro (€), Libra (£) e Iene (¥).
 Cada moeda tem 2 cópias de cada carta: 1, 2, 5\*, 10\*, 20\*, 50\*, 100, 200, 500, 1000 e Coringa.
 As cartas com asterisco (5, 10, 20 e 50) são as obrigatórias.
 
@@ -16,7 +16,7 @@ Há também 4 cartas de Imposto, uma por jogador, com 6 faces: 0, −5, −15, �
 
 ## Preparação
 
-Cada jogador recebe 8 cartas. Os Dividendos são reservas de 8 cartas, colocadas de lado:
+Cada jogador recebe 10 cartas. Os Dividendos são reservas de 10 cartas, colocadas de lado:
 
 | Modo | Dividendos |
 |---|---|
@@ -27,8 +27,10 @@ Cada jogador recebe 8 cartas. Os Dividendos são reservas de 8 cartas, colocadas
 
 Os Dividendos ficam sobre a mesa com as cartas à vista, empilhadas, até alguém pegá-los.
 
-Duas pilhas de Mercado (descarte) começam vazias. O resto das cartas forma o monte de compra
-(56 cartas com 2 jogadores, 48 com 3 e 40 com 4).
+Um único Mercado (descarte) começa vazio. O resto das cartas forma o monte de compra
+(70 cartas com 2 jogadores, 60 com 3 e 50 com 4).
+
+Cada time recebe em segredo uma **Carteira**: uma moeda sorteada, sem repetir entre times. Os adversários não veem a sua.
 
 ## Turno
 
@@ -36,10 +38,10 @@ Na sua vez, faça as etapas na ordem.
 
 1. **Comprar** (obrigatório). Escolha uma opção:
    - **Monte fechado:** compre 1 carta.
-   - **Lixar 1:** pegue o topo de um Mercado. A carta precisa ser usada imediatamente, para abrir moeda ou adicionar a um jogo já baixado.
-   - **Lixar tudo:** pegue a pilha inteira. No fim do turno, descarte obrigatoriamente na mesma pilha.
+   - **Lixar 1:** pegue o topo do Mercado. A carta precisa ser usada imediatamente, para abrir moeda ou adicionar a um jogo já baixado.
+   - **Lixar tudo:** pegue o Mercado inteiro.
 2. **Jogar.** Você pode abrir moeda e adicionar cartas a jogos existentes. Pode haver mais de um jogo do mesmo naipe.
-3. **Descartar** (obrigatório). Descarte 1 carta em qualquer Mercado, exceto ao Capitalizar ou Liquidar.
+3. **Descartar** (obrigatório). Descarte 1 carta no Mercado, exceto ao Capitalizar ou Liquidar.
 
 ## Abrir moeda
 
@@ -54,6 +56,8 @@ O Coringa só vale na própria moeda: o Coringa do Real só entra em jogos de Re
 
 - **Investimento Completo (+100):** 7 cartas e pelo menos 3 obrigatórias. O Coringa pode entrar como carta livre.
 - **Fundo Emergencial (+50):** 7 cartas, exatamente 2 obrigatórias e o Coringa no lugar da obrigatória ausente.
+- **Completo perfeito:** Completo com as 4 obrigatórias (5, 10, 20 e 50) naturais. O Coringa não conta. É ele que libera o Liquidar.
+- **Bônus de tamanho (só Completo):** 8 cartas +20, 9 cartas +40, 10 cartas +70, 11 cartas +100. O Fundo não ganha bônus.
 - **Consolidar:** ao adicionar a obrigatória que faltava, o Coringa vira carta livre e o Fundo Emergencial passa a valer como Investimento Completo.
 
 ## Capitalizar e Dividendos
@@ -64,14 +68,14 @@ Se não conseguir pegar Dividendos, perde 25 pontos. Em dupla, qualquer parceiro
 
 ## Imposto
 
-Ao terminar o turno com 15 ou mais cartas na mão, você avança a sua carta de Imposto um nível.
+Ao terminar o turno com 17 ou mais cartas na mão, você avança a sua carta de Imposto um nível.
 A penalidade vale no fim da rodada:
 
 | Nível | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
 | Pontos | 0 | −5 | −15 | −30 | −50 | −75 |
 
-O Imposto substitui o antigo limite de 13 cartas na mão.
+O Imposto substitui o antigo limite de cartas na mão.
 
 ## Liquidar (encerrar a rodada)
 
@@ -80,10 +84,10 @@ e encerrar a rodada, desde que cumpra a condição mínima:
 
 | Modo | Condição |
 |---|---|
-| 2 jogadores | 1 Investimento Completo e mais 1 Investimento (Completo ou Fundo Emergencial) |
-| 3 jogadores | 1 Investimento Completo e mais 1 Investimento (Completo ou Fundo Emergencial) |
-| 4 individual | 1 Investimento Completo |
-| 4 em dupla | 1 Investimento Completo e mais 1 qualquer (somando a dupla) |
+| 2 jogadores | 1 Completo perfeito e mais 1 Investimento (Completo ou Fundo Emergencial) |
+| 3 jogadores | 1 Completo perfeito e mais 1 Investimento (Completo ou Fundo Emergencial) |
+| 4 individual | 1 Completo perfeito |
+| 4 em dupla | 1 Completo perfeito e mais 1 Investimento (somando a dupla) |
 
 Se o monte de compra acabar, a rodada termina sem Liquidar.
 
@@ -93,6 +97,9 @@ Se o monte de compra acabar, a rodada termina sem Liquidar.
 |---|---|
 | Investimento Completo | +100 |
 | Fundo Emergencial | +50 |
+| Bônus de tamanho (Completo) | +20 a +100 |
+| Carteira: Completo na moeda | +50 |
+| Carteira: só Fundo na moeda | +25 |
 | Cartas baixadas na mesa | +5 cada |
 | Liquidar | +50 |
 | Não pegar Dividendos | −25 |

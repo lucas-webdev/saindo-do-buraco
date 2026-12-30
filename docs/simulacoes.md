@@ -31,3 +31,19 @@ Porcentagem de partidas vencidas pelo Médio, com 100 partidas por modo:
 
 Em 4 jogadores as rodadas são curtas e vence quem desce as cartas mais rápido, então o Médio
 ainda precisa ficar mais agressivo antes de entrar no jogo.
+
+
+## Pacote de regras com 5 moedas, mão de 10, Mercado único, Liquidar perfeito, Carteira e bônus de tamanho
+
+Bot Médio, 200 rodadas por modo, turnos por jogador:
+
+| Modo | Turnos/jogador | Liquidam |
+|---|---|---|
+| 2 jogadores | 25 | 68% |
+| 3 jogadores | 19 | 52% |
+| 4 individual | 12 | 68% |
+| 4 em dupla | 6 | 100% |
+
+Antes do pacote, 2 jogadores tinham 16 turnos e 82% de liquidações. Bônus de tamanho aparece em 45% dos times
+em 2 jogadores e a Carteira rende pontos em 25%. 4 em dupla continua rápido demais e precisa de playtest.
+O bot não foi otimizado para as regras novas.

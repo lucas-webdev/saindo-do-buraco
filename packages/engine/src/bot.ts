@@ -1,7 +1,6 @@
 import type { Action, Card, GameState, Meld, Suit } from './types';
-import { isCoringa, isMandatory } from './deck';
+import { SUITS, TAX_THRESHOLD, isCoringa, isMandatory } from './deck';
 import { applyAction, canUseCard, findPlayUsing, teamMelds, teamOf } from './game';
-import { TAX_THRESHOLD } from './deck';
 
 const ok = (s: GameState, a: Action) => applyAction(s, a).ok;
 
@@ -12,13 +11,10 @@ function facilAction(s: GameState): Action {
   const team = teamOf(s.config, p);
 
   if (s.phase === 'draw') {
-    for (const m of [0, 1] as const) {
-      const top = s.markets[m][s.markets[m].length - 1];
-      if (top && canUseCard(s, p, top) && ok(s, { type: 'takeTop', market: m })) return { type: 'takeTop', market: m };
-    }
+    const top = s.market[s.market.length - 1];
+    if (top && canUseCard(s, p, top) && ok(s, { type: 'takeTop' })) return { type: 'takeTop' };
     if (s.deck.length > 0) return { type: 'drawDeck' };
-    const m = s.markets[0].length >= s.markets[1].length ? 0 : 1;
-    return { type: 'takeAll', market: m };
+    return { type: 'takeAll' };
   }
 
   const candidates: Action[] = [];
@@ -32,8 +28,7 @@ function facilAction(s: GameState): Action {
     }
   }
   // 2) abrir jogos novos por naipe
-  const suits: Suit[] = ['R', 'D', 'E', 'L'];
-  for (const su of suits) {
+  for (const su of SUITS) {
     const bySuit = new Map<unknown, Card>();
     for (const c of ordHand) if (c.suit === su && !isCoringa(c) && !bySuit.has(c.value)) bySuit.set(c.value, c);
     const naturals = [...bySuit.values()];
@@ -64,8 +59,7 @@ function facilAction(s: GameState): Action {
     return dup + (suitCount.get(c.suit) ?? 0) * 10 + (isMandatory(c) ? 5 : 0);
   };
   const sorted = hand.slice().sort((a, b) => score(a) - score(b));
-  const market: 0 | 1 = s.forcedMarket ?? (s.markets[0].length <= s.markets[1].length ? 0 : 1);
-  return { type: 'discard', cardId: sorted[0]!.id, market };
+  return { type: 'discard', cardId: sorted[0]!.id };
 }
 
 export type BotLevel = 'facil' | 'medio';
@@ -76,7 +70,6 @@ export function botAction(s: GameState, level: BotLevel = 'facil'): Action {
 
 /* ---------- Nível Médio ---------- */
 
-const SUITS: Suit[] = ['R', 'D', 'E', 'L'];
 const natural = (c: Card) => !isCoringa(c);
 const distinctByValue = (cards: Card[]) => {
   const m = new Map<unknown, Card>();
@@ -109,30 +102,24 @@ function medioAction(s: GameState): Action {
 
   if (s.phase === 'draw') {
     // 1) Lixar 1: só se a carta fecha, completa ou abre jogo
-    let best: { m: 0 | 1; v: number } | null = null;
-    for (const m of [0, 1] as const) {
-      const top = s.markets[m][s.markets[m].length - 1];
-      if (!top || !ok(s, { type: 'takeTop', market: m })) continue;
-      const v = usefulness(s, p, top, hand);
-      if (!best || v > best.v) best = { m, v }; // qualquer carta aproveitável na hora vale mais que o monte
-    }
+    const top = s.market[s.market.length - 1];
+    let best: number | null = null;
+    if (top && ok(s, { type: 'takeTop' })) best = usefulness(s, p, top, hand); // qualquer carta aproveitável na hora vale mais que o monte
     // 2) Lixar tudo: pilha pequena, rica em cartas úteis e sem estourar o limite de Imposto
-    let bestAll: { m: 0 | 1; v: number } | null = null;
-    for (const m of [0, 1] as const) {
-      const pile = s.markets[m];
-      if (pile.length === 0 || pile.length > 5 || hand.length + pile.length >= TAX_THRESHOLD - 4) continue;
+    const pile = s.market;
+    let all: number | null = null;
+    if (pile.length > 0 && pile.length <= 5 && hand.length + pile.length < TAX_THRESHOLD - 4) {
       const v = pile.reduce((n, c) => n + usefulness(s, p, c, hand), 0);
-      if (v >= 9 && (!bestAll || v > bestAll.v)) bestAll = { m, v };
+      if (v >= 9) all = v;
     }
-    if (bestAll && bestAll.v >= (best ? best.v + 8 : 9)) return { type: 'takeAll', market: bestAll.m };
-    if (best) return { type: 'takeTop', market: best.m };
+    if (all !== null && all >= (best !== null ? best + 8 : 9)) return { type: 'takeAll' };
+    if (best !== null) return { type: 'takeTop' };
     if (s.deck.length > 0) return { type: 'drawDeck' };
-    const m = s.markets[0].length >= s.markets[1].length ? 0 : 1;
-    return { type: 'takeAll', market: m };
+    return { type: 'takeAll' };
   }
 
   const must = s.mustUse;
-  const bigHand = hand.length >= 12;
+  const bigHand = hand.length >= s.config.handSize + 4;
   const candidates: Action[] = [];
 
   // 1) Adicionar a jogos existentes, priorizando o que está mais perto de ser Investimento
@@ -150,7 +137,9 @@ function medioAction(s: GameState): Action {
   }
 
   // 2) Abrir jogos: um jogo grande por moeda; um segundo só se sobrar muita carta
-  for (const su of SUITS) {
+  // a moeda da Carteira secreta vem primeiro
+  const suitOrder = [...SUITS].sort((a, b) => Number(b === s.carteira[team]) - Number(a === s.carteira[team]));
+  for (const su of suitOrder) {
     const naturals = distinctByValue(hand.filter((c) => c.suit === su));
     const alreadyHas = myMelds.some((m) => m.suit === su);
     const addable = alreadyHas ? naturals.filter((c) => !myMelds.some((m) => m.suit === su && fitsMeld(c, m))) : naturals;
@@ -181,10 +170,9 @@ function medioAction(s: GameState): Action {
     const mine = myMelds.filter((m) => m.suit === c.suit);
     if (mine.length > 0 && mine.every((m) => m.cards.some((x) => x.value === c.value))) v -= 30; // carta morta
     if (feedsOpponent(s, c, team)) v += 40;
+    if (c.suit === s.carteira[team]) v += 6; // segura as cartas da Carteira
     return v;
   };
   const sorted = hand.slice().sort((a, b) => keep(a) - keep(b));
-  // tenta descartar sem esvaziar a regra de mão: qualquer carta serve
-  const market: 0 | 1 = s.forcedMarket ?? (s.markets[0].length <= s.markets[1].length ? 0 : 1);
-  return { type: 'discard', cardId: sorted[0]!.id, market };
+  return { type: 'discard', cardId: sorted[0]!.id };
 }

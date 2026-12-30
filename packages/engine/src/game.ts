@@ -1,14 +1,16 @@
 import type {
   Action, Card, Config, Dividend, GameState, Result, RoundResult, Suit, TeamRoundScore,
 } from './types';
-import { TAX_PENALTY, TAX_THRESHOLD, createDeck, isCoringa, mulberry32, shuffle } from './deck';
-import { checkCards, classify, hasMandatoryOrCoringa } from './meld';
+import {
+  CARTEIRA_COMPLETO, CARTEIRA_FUNDO, SUITS, TAX_PENALTY, TAX_THRESHOLD, createDeck, isCoringa, mulberry32, shuffle,
+} from './deck';
+import { checkCards, classify, hasMandatoryOrCoringa, isPerfeito, sizeBonus } from './meld';
 
 export const defaultConfig = (players: 2 | 3 | 4, teams = false): Config => ({
   players,
   teams: players === 4 && teams,
   target: 600,
-  handSize: 8,
+  handSize: 10,
 });
 
 export const teamOf = (cfg: Config, player: number): number => (cfg.teams ? player % 2 : player);
@@ -25,11 +27,13 @@ function dealRound(
   const owners: (number | null)[] =
     cfg.players === 2 ? [0, 1] : cfg.teams ? [0, 1] : [null, null];
   const dividends: Dividend[] = owners.map((owner) => ({ owner, cards: deck.splice(0, cfg.handSize), taken: false }));
+  // Carteira secreta: uma moeda por time, sem repetir entre os times
+  const carteira = shuffle(SUITS, rng).slice(0, teamCount(cfg));
   return {
-    config: cfg, seed, round, deck, markets: [[], []], hands, melds: [], dividends,
+    config: cfg, seed, round, deck, market: [], carteira, hands, melds: [], dividends,
     capitalized: Array(teamCount(cfg)).fill(false), opened: [],
     tax: Array(cfg.players).fill(0),
-    current: round % cfg.players, phase: 'draw', mustUse: null, forcedMarket: null,
+    current: round % cfg.players, phase: 'draw', mustUse: null,
     nextMeldId: 1, scores, roundResult: null, winner: null,
   };
 }
@@ -52,11 +56,11 @@ export function teamMelds(s: GameState, team: number) {
 }
 
 export function meetsLiquidar(s: GameState, team: number): boolean {
-  const kinds = teamMelds(s, team).map((m) => classify(m.cards));
-  const completos = kinds.filter((k) => k === 'completo').length;
-  const invest = kinds.filter((k) => k !== 'none').length;
+  const melds = teamMelds(s, team);
+  const invest = melds.filter((m) => classify(m.cards) !== 'none').length;
   const needsExtra = !(s.config.players === 4 && !s.config.teams);
-  return completos >= 1 && (!needsExtra || invest >= 2);
+  // precisa de 1 Completo perfeito (4 obrigatórias) e, fora do 4 individual, de mais 1 Investimento
+  return melds.some((m) => isPerfeito(m.cards)) && (!needsExtra || invest >= 2);
 }
 
 /** A carta pode ser usada agora (abrir moeda ou adicionar a jogo do time)? */
@@ -135,14 +139,19 @@ function scoreRound(s: GameState, liquidatedBy: number | null): RoundResult {
     const members = membersOf(cfg, t);
     const handCards = members.reduce((n, p) => n + s.hands[p]!.length, 0);
     const tax = members.reduce((n, p) => n + TAX_PENALTY[s.tax[p]!]!, 0);
+    const size = melds.reduce((n, m) => n + sizeBonus(m.cards), 0);
+    const suit = s.carteira[t]!;
+    const inCarteira = melds.filter((m) => m.suit === suit).map((m) => classify(m.cards));
+    const carteira = inCarteira.includes('completo') ? CARTEIRA_COMPLETO : inCarteira.includes('fundo') ? CARTEIRA_FUNDO : 0;
     const r: TeamRoundScore = {
       completos, fundos, investimentos: completos * 100 + fundos * 50,
       tableCards, tableCardsPoints: tableCards * 5,
+      sizeBonus: size, carteiraSuit: suit, carteira,
       liquidar: liquidatedBy === t ? 50 : 0,
       noDividend: s.capitalized[t] ? 0 : -25,
       handCards, handPenalty: -5 * handCards, tax, total: 0,
     };
-    r.total = r.investimentos + r.tableCardsPoints + r.liquidar + r.noDividend + r.handPenalty + r.tax;
+    r.total = r.investimentos + r.tableCardsPoints + r.sizeBonus + r.carteira + r.liquidar + r.noDividend + r.handPenalty + r.tax;
     teams.push(r);
   }
   return { liquidatedBy, reason: liquidatedBy === null ? 'monteEsgotado' : 'liquidar', teams };
@@ -215,7 +224,6 @@ const roundEnded = (s: GameState): boolean => s.phase === 'roundOver' || s.phase
 function endTurn(s: GameState): void {
   s.current = (s.current + 1) % s.config.players;
   s.phase = 'draw';
-  s.forcedMarket = null;
   // Monte esgotado: a rodada termina sem Liquidar
   if (s.deck.length === 0) finishRound(s, null);
 }
@@ -238,7 +246,7 @@ export function applyAction(state: GameState, action: Action): Result {
     }
     case 'takeTop': {
       if (s.phase !== 'draw') return fail('Você já comprou neste turno');
-      const pile = s.markets[action.market];
+      const pile = s.market;
       const top = pile[pile.length - 1];
       if (!top) return fail('Mercado vazio');
       if (!canUseCard(s, p, top)) return fail('Não dá para usar a carta do Mercado agora');
@@ -251,10 +259,9 @@ export function applyAction(state: GameState, action: Action): Result {
     }
     case 'takeAll': {
       if (s.phase !== 'draw') return fail('Você já comprou neste turno');
-      const pile = s.markets[action.market];
+      const pile = s.market;
       if (pile.length === 0) return fail('Mercado vazio');
       hand.push(...pile.splice(0, pile.length));
-      s.forcedMarket = action.market;
       s.phase = 'play';
       return { ok: true, state: s };
     }
@@ -296,13 +303,10 @@ export function applyAction(state: GameState, action: Action): Result {
     case 'discard': {
       if (s.phase !== 'play') return fail('Compre uma carta primeiro');
       if (s.mustUse) return fail('Use a carta do Mercado antes de descartar');
-      if (s.forcedMarket !== null && action.market !== s.forcedMarket) {
-        return fail('Após pegar a pilha inteira, o descarte é na mesma pilha');
-      }
       const card = hand.find((c) => c.id === action.cardId);
       if (!card) return fail('Carta não está na sua mão');
       removeFromHand(s, p, [card]);
-      s.markets[action.market].push(card);
+      s.market.push(card);
       if (s.hands[p]!.length >= TAX_THRESHOLD) s.tax[p] = Math.min(5, s.tax[p]! + 1);
       // Descartar a última carta também é ficar sem cartas: Capitalizar ou Liquidar.
       // Aqui o descarte é obrigatório, então se nenhuma das duas for possível a mão fica vazia
@@ -322,11 +326,13 @@ export function publicView(s: GameState, viewer: number) {
   return {
     config: s.config, round: s.round, current: s.current, phase: s.phase,
     hand: s.hands[viewer]!, handSizes: s.hands.map((h) => h.length),
-    deckCount: s.deck.length, markets: s.markets, melds: s.melds,
+    deckCount: s.deck.length, market: s.market, melds: s.melds,
+    // a Carteira dos adversários continua secreta até o fim da rodada
+    carteira: s.carteira[teamOf(s.config, viewer)]!,
     // Dividendos ficam com as cartas à vista até serem pegos
     dividends: s.dividends.map((d) => ({ owner: d.owner, taken: d.taken, count: d.cards.length, cards: d.cards })),
     capitalized: s.capitalized, tax: s.tax, scores: s.scores,
-    mustUse: s.mustUse, forcedMarket: s.forcedMarket,
+    mustUse: s.mustUse,
     roundResult: s.roundResult, winner: s.winner,
   };
 }
