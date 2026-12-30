@@ -1,4 +1,4 @@
-name: Deploy no GitHub Pages
+name: Deploy do jogo
 
 on:
   push:
@@ -7,35 +7,47 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: packages/web/dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Instalar lftp
+        run: sudo apt-get install -y --no-install-recommends lftp
+
+      - name: Publicar por FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ vars.FTP_DIR }}
+        run: |
+          # Trava: o --delete só pode agir dentro da pasta do jogo.
+          case "$FTP_DIR" in
+            */saindo-do-buraco/) ;;
+            *) echo "FTP_DIR invalido ou ausente: '$FTP_DIR'. Cadastre em Settings, Secrets and variables, Actions, Variables."; exit 1 ;;
+          esac
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "Faltam secrets FTP_SERVER, FTP_USERNAME ou FTP_PASSWORD."; exit 1
+          fi
+          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$FTP_SERVER" <<SCRIPT
+          set ftp:ssl-force true
+          set ssl:verify-certificate no
+          mirror --reverse --delete --verbose --parallel=3 packages/web/dist/ "$FTP_DIR"
+          quit
+          SCRIPT

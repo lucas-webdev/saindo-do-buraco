@@ -7,7 +7,7 @@ packages/
   engine/   regras do jogo em TypeScript puro, sem UI nem rede (testes com Vitest)
   web/      interface em React + Vite, joga contra bots
 docs/       documentação: regras, premissas, arquitetura, simulações
-.github/    workflow que testa, compila e publica no GitHub Pages
+.github/    workflow que testa, compila e publica por FTPS
 ```
 
 ## Engine
@@ -25,9 +25,11 @@ e o build sai em `packages/web/dist`, que não é versionado.
 
 ## Publicação
 
-O workflow `.github/workflows/deploy.yml` roda os testes, gera o build e publica o `dist`
-no GitHub Pages a cada push na `main`. No repositório, a fonte do Pages precisa estar em
-"GitHub Actions".
+O workflow `.github/workflows/deploy.yml` roda os testes, gera o build e envia o `dist` por FTPS
+para `boardgames.lucascmedeiros.com.br/saindo-do-buraco/` a cada push na `main`. O subdomínio tem
+pasta própria no servidor, ao lado de `httpdocs`, então o deploy do portfólio não interfere.
+Cada jogo novo usa o mesmo modelo, com outro repositório e outro `FTP_DIR`. Os secrets e a variável
+estão descritos no README.
 
 ## Próximos passos
 
