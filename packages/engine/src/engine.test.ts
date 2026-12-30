@@ -411,7 +411,7 @@ describe('simulação com bots', () => {
 describe('fim de jogo e quem começa', () => {
   it('pontos de fim de jogo por modo', () => {
     expect([2, 3, 4].map((n) => targetFor(n as 2 | 3 | 4, false))).toEqual([1000, 800, 650]);
-    expect(targetFor(4, true)).toBe(1300);
+    expect(targetFor(4, true)).toBe(1500);
     expect(defaultConfig(2).maxRounds).toBe(4);
   });
 

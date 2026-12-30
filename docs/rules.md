@@ -117,7 +117,7 @@ Vence quem tiver a maior pontuação. Se houver empate no topo, joga-se mais uma
 | 2 jogadores | 1000 |
 | 3 jogadores | 800 |
 | 4 individual | 650 |
-| 4 em dupla | 1300 |
+| 4 em dupla | 1500 |
 
 ## Quem começa a rodada
 

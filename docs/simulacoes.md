@@ -62,3 +62,16 @@ Bot Médio, 200 jogos de 3 rodadas por modo. Com a pegada agressiva (pilha de at
 
 Imposto no fim do turno: 0 em todos os modos. Com um bot muito guloso (pilha de até 9 cartas, qualquer pegada vale),
 a rodada vira 7 a 10 pegadas e 98% de Liquidar, então a agressividade precisa de teto.
+
+## Pontos de fim de jogo por modo (1000 jogos por modo, bot Médio)
+
+Metas: no máximo 10% dos jogos terminam só pelo limite de 4 rodadas, e no máximo 50% atingem os pontos já na R4.
+
+| Modo | Pontos | Fim na R1 / R2 / R3 | Fim por pontos na R4 | Só pelo limite |
+|---|---|---|---|---|
+| 2 jogadores | 1000 | 0% / 9% / 49% | 34% | 8% |
+| 3 jogadores | 800 | 1% / 19% / 42% | 32% | 7% |
+| 4 individual | 650 | 2% / 28% / 41% | 23% | 7% |
+| 4 em dupla | 1500 | 0% / 2% / 66% | 32% | 1% |
+
+Subir 2 e 3 jogadores em 50 pontos já passa de 10% só pelo limite (11%). No 4 individual, 700 dá 11%. Em dupla o teto é 1550 (41% na R4); 1600 passa de 50%.

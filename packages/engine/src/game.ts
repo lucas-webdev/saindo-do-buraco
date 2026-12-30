@@ -8,7 +8,7 @@ import { checkCards, classify, hasMandatoryOrCoringa, isPerfeito, sizeBonus } fr
 
 /** Pontos que encerram o jogo, por modo (calibrados por simulação). */
 export const targetFor = (players: 2 | 3 | 4, teams: boolean): number =>
-  players === 2 ? 1000 : players === 3 ? 800 : teams ? 1300 : 650;
+  players === 2 ? 1000 : players === 3 ? 800 : teams ? 1500 : 650;
 
 export const MAX_ROUNDS = 4;
 
