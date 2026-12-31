@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
+  applyAction, botAction, type BotLevel, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
   TAX_PENALTY, TAX_THRESHOLD,
 } from '@saindo/engine';
 import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
@@ -112,8 +112,9 @@ function DividendView({ d, label }: { d: GameState['dividends'][number]; label: 
 
 const HUB_URL = '../';
 
-function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
+function Setup({ onStart }: { onStart: (cfg: Config, level: BotLevel) => void }) {
   const [players, setPlayers] = useState<2 | 3 | 4>(2);
+  const [level, setLevel] = useState<BotLevel>('medio');
   const [teams, setTeams] = useState(false);
   return (
     <div className="setup">
@@ -137,7 +138,13 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
           Em dupla (você e o Bot 2 contra Bot 1 e Bot 3)
         </label>
       )}
-      <button className="primary" onClick={() => onStart(defaultConfig(players, teams))}>Jogar contra bots</button>
+      <h3>Nível dos bots</h3>
+      <div className="choices">
+        {([['facil', 'Fácil'], ['medio', 'Médio']] as const).map(([k, label]) => (
+          <button key={k} className={level === k ? 'on' : ''} onClick={() => setLevel(k)}>{label}</button>
+        ))}
+      </div>
+      <button className="primary" onClick={() => onStart(defaultConfig(players, teams), level)}>Jogar contra bots</button>
       <details className="rules">
         <summary>Resumo das regras</summary>
         <ul>
@@ -260,6 +267,7 @@ function RoundSummary({ s, onNext, onQuit, onClose }: { s: GameState; onNext: ()
 
 export function App() {
   const [cfg, setCfg] = useState<Config | null>(null);
+  const [botLevel, setBotLevel] = useState<BotLevel>('medio');
   const [state, setState] = useState<GameState | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [msg, setMsg] = useState('');
@@ -268,8 +276,9 @@ export function App() {
   const [summaryOpen, setSummaryOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const start = (c: Config) => {
+  const start = (c: Config, level: BotLevel) => {
     setCfg(c);
+    setBotLevel(level);
     setState(newGame(c, Math.floor(Math.random() * 1e9)));
     setSelected([]); setLog([]); setMsg(''); setError(''); setSummaryOpen(true);
   };
@@ -294,9 +303,9 @@ export function App() {
   useEffect(() => {
     if (!state || state.current === HUMAN) return;
     if (state.phase !== 'draw' && state.phase !== 'play') return;
-    const t = setTimeout(() => run(botAction(state)), 650);
+    const t = setTimeout(() => run(botAction(state, botLevel)), 650);
     return () => clearTimeout(t);
-  }, [state, run]);
+  }, [state, run, botLevel]);
 
   const handView = useMemo(() => (state ? sortHand(state.hands[HUMAN]!) : []), [state]);
 
