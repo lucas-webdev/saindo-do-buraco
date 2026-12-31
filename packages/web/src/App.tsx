@@ -51,6 +51,9 @@ function CardView({
 
 const SUIT_SYM = { R: 'R$', D: '$', E: '€', L: '£', Y: '¥' } as const;
 
+const MARKET_ROW_AT = 10; // acima disso o Mercado passa a ser mostrado em linhas
+const MARKET_ROW_LEN = 10;
+
 function BagIcon({ sym }: { sym: string }) {
   return (
     <svg className="bag" viewBox="0 0 24 24" aria-hidden="true">
@@ -63,12 +66,12 @@ function BagIcon({ sym }: { sym: string }) {
 }
 
 // carta compacta, padronizada: símbolo da moeda, valor e estrela (e o saco nos jogos)
-function MiniCard({ card, variant, onClick }: { card: Card; variant: 'row' | 'stack'; onClick?: () => void }) {
+function MiniCard({ card, variant, onClick, top }: { card: Card; variant: 'row' | 'stack'; onClick?: () => void; top?: boolean }) {
   const star = isMandatory(card);
   const sym = SUIT_SYM[card.suit];
   const val = card.value === 'X' ? 'X' : card.value;
   return (
-    <div className={`mini ${variant} s-${card.suit}${onClick ? ' clickable' : ''}`}
+    <div className={`mini ${variant} s-${card.suit}${top ? ' top' : ''}${onClick ? ' clickable' : ''}`}
       role="img" aria-label={cardLabel(card)} title={cardLabel(card)} onClick={onClick}>
       <BagIcon sym={sym} />
       <b className="mv">{val}</b>
@@ -362,10 +365,27 @@ export function App() {
             <span>Monte</span><b>{s.deck.length}</b>
           </div>
         </div>
-        <div className="pile market">
-          {s.market.length > 0
+        <div className={`pile market${s.market.length > MARKET_ROW_AT ? ' wide' : ''}`}>
+          {s.market.length > MARKET_ROW_AT
             ? (
-              // pilha empilhada: de cada carta aparece só a parte de cima, e a última (o topo) aparece inteira
+              // muitas cartas: linhas laterais como nos jogos, na ordem em que foram jogadas; o topo é a última carta
+              <div className="mrows">
+                {Array.from({ length: Math.ceil(s.market.length / MARKET_ROW_LEN) }, (_, r) => (
+                  <div className="mrow" key={r}>
+                    {s.market.slice(r * MARKET_ROW_LEN, (r + 1) * MARKET_ROW_LEN).map((c) => {
+                      const top = c.id === s.market[s.market.length - 1]!.id;
+                      return (
+                        <MiniCard key={c.id} card={c} variant="stack" top={top}
+                          onClick={top && myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop' }) : undefined} />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )
+            : s.market.length > 0
+            ? (
+              // poucas cartas: pilha vertical, e a última (o topo) aparece inteira
               <div className="mstack" >
                 {s.market.map((c, i) => {
                   const top = i === s.market.length - 1;
@@ -428,14 +448,15 @@ export function App() {
 
       <section className="hand-area">
         <div className="hand-info">
-          <span>Sua mão: {handCount} cartas</span>
-          <span className={handCount >= TAX_THRESHOLD ? 'warn' : ''}>
-            Imposto
-            <img src={img(`tax${s.tax[HUMAN]}`)} alt="" className="taxcard" />
-            {handCount >= TAX_THRESHOLD && ` (${TAX_THRESHOLD}+ avança o Imposto)`}
-          </span>
-          <span className="carteira">Carteira secreta: <b>{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
-          <span>{s.capitalized[myTeam] ? 'Você já Capitalizou' : 'Dividendo disponível'}</span>
+          <div className="hand-texts">
+            <span>Sua mão: {handCount} cartas</span>
+            <span className="carteira">Carteira secreta: <b>{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
+            {handCount >= TAX_THRESHOLD && <span className="warn">{TAX_THRESHOLD}+ cartas avança o Imposto</span>}
+          </div>
+          <div className={`tax-box${handCount >= TAX_THRESHOLD ? ' warn' : ''}`}>
+            <img src={img(`tax${s.tax[HUMAN]}`)} alt={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} title={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} className="taxbig" />
+            <span>Imposto</span>
+          </div>
         </div>
         <div className="hand">
           {handView.map((c) => (
