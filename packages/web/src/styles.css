@@ -117,15 +117,17 @@ a.btn.ghost { background: transparent; }
 /* Dividendos: cartas à vista, empilhadas com a parte de cima visível */
 .dividend { --dw: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px; }
 .dividend.taken { opacity: 0.55; }
-.dstack { display: flex; flex-direction: column; align-items: center; }
-.dstack .card.small { width: var(--dw); margin-left: 0; margin-top: calc(var(--dw) * -1.134); box-shadow: 0 -1px 4px #0007; }
-.dstack .card.small:first-child { margin-top: 0; }
+.mstack { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+.mstack .card.small { position: relative; width: var(--mw, 64px); margin-left: 0; margin-top: calc(var(--step) - var(--mw, 64px) * 1.554); box-shadow: 0 -1px 4px #0007; }
+.mstack .card.small:first-child { margin-top: 0; }
+.market { --mw: 64px; }
 .dividend .card.empty { width: var(--dw); }
 
 @media (max-width: 640px) {
   :root { --card-w: 64px; }
   .card.small { width: 44px; margin-left: -18px; }
   .dividend { --dw: 46px; }
+  .market { --mw: 52px; }
   .setup h1 { font-size: 32px; }
 }
 

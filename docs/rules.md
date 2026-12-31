@@ -25,7 +25,7 @@ Cada jogador recebe 10 cartas. Os Dividendos são reservas de 10 cartas, colocad
 | 4 jogadores individual | 2, compartilhados |
 | 4 jogadores em dupla | 2, um para cada dupla |
 
-Os Dividendos ficam sobre a mesa com as cartas à vista, empilhadas, até alguém pegá-los.
+Os Dividendos ficam sobre a mesa como montes fechados, até alguém pegá-los. O Mercado (descarte) fica empilhado, com a parte de cima de cada carta à vista, para todos verem o que há para lixar.
 
 Um único Mercado (descarte) começa vazio. O resto das cartas forma o monte de compra
 (70 cartas com 2 jogadores, 60 com 3 e 50 com 4).

@@ -384,7 +384,7 @@ export function publicView(s: GameState, viewer: number) {
     // a Carteira dos adversários continua secreta até o fim da rodada
     carteira: s.carteira[teamOf(s.config, viewer)]!,
     // Dividendos ficam com as cartas à vista até serem pegos
-    dividends: s.dividends.map((d) => ({ owner: d.owner, taken: d.taken, count: d.cards.length, cards: d.cards })),
+    dividends: s.dividends.map((d) => ({ owner: d.owner, taken: d.taken, count: d.cards.length })),
     capitalized: s.capitalized, tax: s.tax, scores: s.scores,
     mustUse: s.mustUse,
     roundResult: s.roundResult, winner: s.winner,
