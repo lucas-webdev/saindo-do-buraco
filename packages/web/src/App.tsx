@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  applyAction, botAction, classify, defaultConfig, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
+  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
   TAX_PENALTY, TAX_THRESHOLD,
 } from '@saindo/engine';
 import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
@@ -49,6 +49,34 @@ function CardView({
   );
 }
 
+const SUIT_SYM = { R: 'R$', D: '$', E: '€', L: '£', Y: '¥' } as const;
+
+function BagIcon({ sym }: { sym: string }) {
+  return (
+    <svg className="bag" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8.5 5.5c-.8-2 .3-3 1.7-2.6.8.2 1.2.8 1.8.8s1-.6 1.8-.8c1.4-.4 2.5.6 1.7 2.6z" fill="currentColor"/>
+      <path d="M8 7.5C3.5 10.5 2.5 15 4.5 18.3c2 3 13 3 15 0 2-3.3 1-7.8-3.5-10.8z" fill="currentColor"/>
+      <text x="12" y={sym.length > 1 ? 16.2 : 16.8} textAnchor="middle" fontSize={sym.length > 1 ? 8 : 10.5} fontWeight="800"
+        fill="#fff" stroke="#0007" strokeWidth="1.1" paintOrder="stroke" fontFamily="inherit">{sym}</text>
+    </svg>
+  );
+}
+
+// carta compacta, padronizada: símbolo da moeda, valor e estrela (e o saco nos jogos)
+function MiniCard({ card, variant, onClick }: { card: Card; variant: 'row' | 'stack'; onClick?: () => void }) {
+  const star = isMandatory(card);
+  const sym = SUIT_SYM[card.suit];
+  const val = card.value === 'X' ? 'X' : card.value;
+  return (
+    <div className={`mini ${variant} s-${card.suit}${onClick ? ' clickable' : ''}`}
+      role="img" aria-label={cardLabel(card)} title={cardLabel(card)} onClick={onClick}>
+      <BagIcon sym={sym} />
+      <b className="mv">{val}</b>
+      <i className="mst">{star ? '★' : ''}</i>
+    </div>
+  );
+}
+
 function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void; canAdd: boolean }) {
   const kind = classify(meld.cards);
   const sorted = sortHand(meld.cards);
@@ -62,7 +90,7 @@ function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void;
         {sizeBonus(meld.cards) > 0 && <span className="badge silver">+{sizeBonus(meld.cards)} tamanho</span>}
       </div>
       <div className="meld-cards">
-        {sorted.map((c) => <CardView key={c.id} card={c} small />)}
+        {sorted.map((c) => <MiniCard key={c.id} card={c} variant="stack" />)}
       </div>
     </div>
   );
@@ -338,13 +366,13 @@ export function App() {
           {s.market.length > 0
             ? (
               // pilha empilhada: de cada carta aparece só a parte de cima, e a última (o topo) aparece inteira
-              <div className="mstack" style={{ ['--step' as string]: `${Math.max(9, Math.min(26, 190 / Math.max(1, s.market.length - 1)))}px` }}>
+              <div className="mstack" >
                 {s.market.map((c, i) => {
                   const top = i === s.market.length - 1;
-                  return (
-                    <CardView key={c.id} card={c} small
-                      onClick={top && myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop' }) : undefined} />
-                  );
+                  return top
+                    ? <CardView key={c.id} card={c} small
+                        onClick={myTurn && s.phase === 'draw' ? () => run({ type: 'takeTop' }) : undefined} />
+                    : <MiniCard key={c.id} card={c} variant="row" />;
                 })}
               </div>
             )

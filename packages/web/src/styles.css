@@ -118,9 +118,32 @@ a.btn.ghost { background: transparent; }
 .dividend { --dw: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px; }
 .dividend.taken { opacity: 0.55; }
 .mstack { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
-.mstack .card.small { position: relative; width: var(--mw, 64px); margin-left: 0; margin-top: calc(var(--step) - var(--mw, 64px) * 1.554); box-shadow: 0 -1px 4px #0007; }
-.mstack .card.small:first-child { margin-top: 0; }
-.market { --mw: 64px; }
+.mstack { gap: 2px; }
+.mstack .card.small { width: var(--mw, 64px); margin-left: 0; margin-top: 2px; }
+.market { --mw: 88px; }
+/* carta compacta */
+.mini { --sc: #888; --bg: #eee; color: #1c1c1c; border: 2px solid var(--sc); background: var(--bg); border-radius: 6px; box-shadow: 0 1px 3px #0005; user-select: none; position: relative; line-height: 1; }
+.mini .mst { color: var(--sc); filter: brightness(.65); }
+.mini .bag { color: var(--sc); filter: brightness(.85); }
+.mini .mv { font-weight: 800; }
+.mini .mst { font-style: normal; }
+/* Mercado: moeda à esquerda, valor no meio, estrela à direita */
+.mini.row { display: block; position: relative; width: var(--mw, 64px); height: 24px; padding: 0; }
+.mini.row .bag { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; margin: 0; }
+.mini.row .mv { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; }
+.mini.row .mst { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 12px; }
+/* Jogos: cartas empilhadas na lateral, faixa esquerda com moeda, valor, estrela e saco */
+.mini.stack { display: flex; flex-direction: column; align-items: flex-start; width: 64px; height: 88px; margin-left: -35px; padding: 4px 0 0 0; flex: none; overflow: hidden; }
+.mini.stack:first-child { margin-left: 0; }
+.mini.stack > * { width: 31px; text-align: center; flex: none; }
+.mini.stack .mv { font-size: 11px; letter-spacing: -.6px; margin: 2px 0 3px; }
+.mini.stack .mst { font-size: 11px; height: 12px; line-height: 12px; }
+.mini.stack .bag { width: 28px; height: 28px; margin: 0 0 0 1.5px; }
+.mini.s-R { --sc: #d9a400; --bg: #fff3c4; }
+.mini.s-D { --sc: #4f9a3a; --bg: #dff0d4; }
+.mini.s-E { --sc: #3f78d0; --bg: #d6e4fa; }
+.mini.s-L { --sc: #d04545; --bg: #fadada; }
+.mini.s-Y { --sc: #8e4fb5; --bg: #ead9f4; }
 .dividend .card.empty { width: var(--dw); }
 
 @media (max-width: 640px) {
@@ -130,7 +153,10 @@ a.btn.ghost { background: transparent; }
   .hand .card { width: 100%; max-width: 74px; justify-self: center; }
   .card.small { width: 44px; margin-left: -18px; }
   .dividend { --dw: 46px; }
-  .market { --mw: 52px; }
+  .market { --mw: 84px; }
+  .mini.stack { width: 58px; height: 84px; margin-left: -31px; }
+  .mini.stack > * { width: 29px; }
+  .mini.stack .bag { margin-left: 0.5px; }
   .setup h1 { font-size: 32px; }
 }
 
