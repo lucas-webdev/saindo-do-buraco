@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  applyAction, botAction, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
+  applyAction, botAction, classify, defaultConfig, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
   TAX_PENALTY, TAX_THRESHOLD,
 } from '@saindo/engine';
 import type { Action, Card, Config, GameState, Meld } from '@saindo/engine';
@@ -41,20 +41,6 @@ function describe(a: Action, who: string): string {
 function CardView({
   card, selected, onClick, small, hint,
 }: { card: Card; selected?: boolean; onClick?: () => void; small?: boolean; hint?: boolean }) {
-  if (card.suit === 'Y') {
-    // Arte provisória do Iene, desenhada em CSS até existir a ilustração
-    const label = card.value === 'X' ? 'X' : String(card.value);
-    return (
-      <div
-        className={`card ycard${small ? ' small' : ''}${selected ? ' selected' : ''}${hint ? ' hint' : ''}${onClick ? ' clickable' : ''}`}
-        role="img" aria-label={cardLabel(card)} title={cardLabel(card)} onClick={onClick}
-      >
-        <span className="yc tl">¥<b>{label}</b>{isMandatory(card) && <i>★</i>}</span>
-        <span className="ybag" aria-hidden="true">¥</span>
-        <span className="yc br">¥<b>{label}</b></span>
-      </div>
-    );
-  }
   return (
     <img
       className={`card${small ? ' small' : ''}${selected ? ' selected' : ''}${hint ? ' hint' : ''}${onClick ? ' clickable' : ''}`}
@@ -101,7 +87,7 @@ function Setup({ onStart }: { onStart: (cfg: Config) => void }) {
   return (
     <div className="setup">
       <h1>Saindo do Buraco</h1>
-      <p className="sub">Jogo de cartas inspirado em Buraco. Chegue a 600 pontos.</p>
+      <p className="sub">Jogo de cartas inspirado em Buraco. Quatro rodadas para sair do buraco.</p>
       <div className="coins">
         {(['R', 'D', 'E', 'L'] as const).map((s) => <img key={s} src={img(`${s}100`)} alt={SUIT_NAME[s]} />)}
         <CardView card={{ id: 'Y100-0', suit: 'Y', value: 100 }} />
