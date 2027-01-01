@@ -183,7 +183,9 @@ function Setup({ onStart }: { onStart: (cfg: Config, level: BotLevel) => void })
   const [teams, setTeams] = useState(false);
   return (
     <div className="mx-auto flex max-w-[520px] flex-col items-center gap-[14px] px-4 py-8 text-center">
-      <h1 className="m-0 text-[40px] tracking-[.5px] max-[640px]:text-[32px]">Saindo do Buraco</h1>
+      <h1 className="m-0">
+        <img src={`${import.meta.env.BASE_URL}logo/logo.svg`} alt="Saindo do Buraco" width={1100} height={360} className="h-auto w-[min(420px,88vw)]" />
+      </h1>
       <p className="m-0 opacity-80">Jogo de cartas inspirado em Buraco. Quatro rodadas para sair do buraco.</p>
       <div className="flex gap-2 [&_img]:w-[70px] [&_img]:rounded-md [&_img]:shadow-[0_3px_8px_#0006]">
         {(['R', 'D', 'E', 'L'] as const).map((s) => <img key={s} src={img(`${s}100`)} alt={SUIT_NAME[s]} />)}

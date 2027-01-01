@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><g transform="translate(0,0) scale(1)">
+   <defs><clipPath id="cp"><rect width="512" height="512" rx="110"/></clipPath><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14513c"/><stop offset="1" stop-color="#0b2a20"/></linearGradient>
+   <radialGradient id="h" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#1a1208"/></radialGradient></defs>
+   <rect width="512" height="512" rx="110" fill="url(#g)"/>
+   
+   
+   <g transform="translate(92,262) rotate(-28)">
+     <circle r="40" fill="#7a5a00"/><circle r="36" fill="#f0b400"/><circle r="28" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+     <text y="11" text-anchor="middle" font-family="Archivo Black" font-size="27" fill="#fff" stroke="#7a5a00" stroke-width="1.5" paint-order="stroke">R$</text>
+   </g>
+   <g transform="translate(158,172) rotate(-14)">
+     <circle r="40" fill="#1f5a12"/><circle r="36" fill="#5fb23f"/><circle r="28" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+     <text y="13" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="#1f5a12" stroke-width="1.5" paint-order="stroke">$</text>
+   </g>
+   <g transform="translate(256,132) rotate(0)">
+     <circle r="40" fill="#173f85"/><circle r="36" fill="#3f78d0"/><circle r="28" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+     <text y="13" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="#173f85" stroke-width="1.5" paint-order="stroke">€</text>
+   </g>
+   <g transform="translate(354,172) rotate(14)">
+     <circle r="40" fill="#7d1b1b"/><circle r="36" fill="#d04545"/><circle r="28" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+     <text y="13" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="#7d1b1b" stroke-width="1.5" paint-order="stroke">£</text>
+   </g>
+   <g transform="translate(420,262) rotate(28)">
+     <circle r="40" fill="#4b1d69"/><circle r="36" fill="#8e4fb5"/><circle r="28" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+     <text y="13" text-anchor="middle" font-family="Archivo Black" font-size="34" fill="#fff" stroke="#4b1d69" stroke-width="1.5" paint-order="stroke">¥</text>
+   </g>
+   <g clip-path="url(#cp)"><path d="M0 392 C120 372 392 372 512 392 L512 512 L0 512Z" fill="#7a4e24"/>
+   <path d="M0 392 C120 372 392 372 512 392" stroke="#a8743a" stroke-width="10" fill="none"/></g>
+   <ellipse cx="256" cy="402" rx="150" ry="44" fill="url(#h)"/>
+   <ellipse cx="256" cy="402" rx="150" ry="44" fill="none" stroke="#a8743a" stroke-width="8"/>
+   <path d="M196 404 C196 360 216 330 256 330 C296 330 316 360 316 404 C300 420 212 420 196 404Z" fill="#f2c14e" stroke="#7a5a00" stroke-width="6" stroke-linejoin="round"/>
+   <path d="M226 334 C230 312 244 310 256 318 C268 310 282 312 286 334Z" fill="#f2c14e" stroke="#7a5a00" stroke-width="6" stroke-linejoin="round"/>
+   <text x="256" y="388" text-anchor="middle" font-family="Archivo Black" font-size="54" fill="#7a5a00">$</text>
+  <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#f2c14e" stroke-width="7"/>
+  </g></svg>
