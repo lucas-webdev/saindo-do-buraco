@@ -186,7 +186,7 @@ function Setup({ onStart }: { onStart: (cfg: Config, level: BotLevel) => void })
       <h1 className="m-0">
         <img src={`${import.meta.env.BASE_URL}logo/logo.svg`} alt="Saindo do Buraco" width={1100} height={360} className="h-auto w-[min(420px,88vw)]" />
       </h1>
-      <p className="m-0 opacity-80">Jogo de cartas inspirado em Buraco. Quatro rodadas para sair do buraco.</p>
+      <p className="m-0 opacity-80">Jogo de cartas inspirado em Buraco. Diversifique seus investimentos, evite os impostos e saia do buraco.</p>
       {/* as cinco moedas em leque: ocupam pouco espaço e cabem em qualquer tela */}
       <div className="flex h-[128px] items-end justify-center pt-3 [&_img]:w-16 [&_img]:rounded-md [&_img]:shadow-[0_3px_8px_#0006]" aria-hidden="true">
         {(['R', 'D', 'E', 'L', 'Y'] as const).map((suit, i) => (
