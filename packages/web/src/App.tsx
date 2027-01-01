@@ -410,7 +410,11 @@ export function App() {
     setDrawn([]);
     setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
   };
-  const hintText = !myTurn
+  const ended = s.phase === 'roundOver' || s.phase === 'gameOver';
+  const turnTitle = s.phase === 'gameOver' ? 'Fim de jogo' : s.phase === 'roundOver' ? 'Rodada encerrada' : myTurn ? 'Sua vez' : `Vez de ${playerName(s.config, s.current)}`;
+  const hintText = ended
+    ? (s.phase === 'gameOver' ? 'Veja o placar final.' : 'Confira o resumo e siga para a próxima rodada.')
+    : !myTurn
     ? 'Aguarde a jogada.'
     : s.phase === 'draw'
       ? 'Compre do monte, lixe 1 carta ou lixe o Mercado inteiro.'
@@ -452,7 +456,7 @@ export function App() {
         <Meeple color={colorOfPlayer(s.current)} size={26} />
         <m.div key={s.current + ':' + s.phase + ':' + s.round} className="flex min-w-0 flex-col gap-0.5 text-[14px]"
           initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
-          <b className={cx('text-[15px]', myTurn && 'text-gold')}>{myTurn ? 'Sua vez' : `Vez de ${playerName(s.config, s.current)}`}</b>
+          <b className={cx('text-[15px]', myTurn && !ended && 'text-gold')}>{turnTitle}</b>
           <span>{hintText}</span>
           {error && <span className="font-semibold text-danger">{error}</span>}
           {msg && <span>{msg}</span>}
