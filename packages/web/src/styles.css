@@ -42,8 +42,10 @@
   .card.small:first-child { margin-left: 0; }
   .card.clickable { cursor: pointer; }
   .card.clickable:hover { transform: translateY(-3px); }
-  .card.selected { transform: translateY(-14px); outline: 3px solid var(--gold); }
+  /* seleção: carta sobe e ganha anel dourado (box-shadow); destaque de compra/obrigatória: contorno azul */
+  .card.selected { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--gold), 0 8px 14px #0009; }
   .card.hint { outline: 3px solid #5ad1ff; }
+  .card.selected.hint { outline-offset: 3px; }
   .card.back, .card.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; text-align: center; }
   .card.back { background: repeating-linear-gradient(45deg, #1d3b8f, #1d3b8f 8px, #234aaa 8px, #234aaa 16px); color: #fff; border: 3px solid #fff; }
   .card.back b { font-size: 22px; }
