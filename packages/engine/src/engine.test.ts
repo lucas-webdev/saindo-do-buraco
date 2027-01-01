@@ -163,13 +163,26 @@ describe('Capitalizar, Liquidar e Imposto', () => {
     expect(t.phase).toBe('draw');
   });
 
-  it('descartar a última carta sem Dividendo e sem condição deixa a mão vazia', () => {
+  it('descartar a última carta sem Dividendo e sem condição é recusado', () => {
     const s = withHand(base(), hand('R', [5]));
     s.capitalized[0] = true;
     s.dividends[0]!.taken = true;
-    const t = (applyAction(s, { type: 'discard', cardId: 'R5-0' }) as { state: GameState }).state;
-    expect(t.hands[0]).toHaveLength(0);
-    expect(t.current).toBe(1);
+    const r = applyAction(s, { type: 'discard', cardId: 'R5-0' });
+    expect(r.ok).toBe(false);
+  });
+
+  it('abrir jogo que deixa 1 carta (só esvaziável) é recusado sem poder Capitalizar ou Liquidar', () => {
+    const s = withHand(base(), [...hand('R', [5, 10, 20]), ...hand('D', [5])]);
+    s.capitalized[0] = true;
+    s.dividends.forEach((d) => (d.taken = true));
+    const r = applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] });
+    expect(r.ok).toBe(false);
+  });
+
+  it('abrir jogo que deixa 1 carta é permitido se ainda há Dividendo para Capitalizar', () => {
+    const s = withHand(base(), [...hand('R', [5, 10, 20]), ...hand('D', [5])]);
+    const r = applyAction(s, { type: 'meld', cardIds: ['R5-0', 'R10-0', 'R20-0'] });
+    expect(r.ok).toBe(true);
   });
 
   it('descartar a última carta com tudo usado e condição cumprida Liquida', () => {

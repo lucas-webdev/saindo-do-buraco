@@ -22,6 +22,28 @@ const sortHand = (cards: Card[]) =>
 function playerName(cfg: Config, p: number) {
   return p === HUMAN ? 'Você' : `Bot ${p}`;
 }
+// cores por jogador (evitam confusão com as cores dos naipes)
+const PLAYER_COLORS = [
+  { name: 'branco', fill: '#f5f5f0', stroke: '#9a9a90', tint: '245,245,240' },
+  { name: 'preto', fill: '#1d1d1f', stroke: '#8a8a8f', tint: '20,20,22' },
+  { name: 'marrom', fill: '#8b5a2b', stroke: '#d2a679', tint: '139,90,43' },
+  { name: 'cinza', fill: '#8e9399', stroke: '#d5d8dc', tint: '142,147,153' },
+] as const;
+const colorOfPlayer = (p: number) => PLAYER_COLORS[p % PLAYER_COLORS.length]!;
+const colorOfTeam = (cfg: Config, t: number) =>
+  colorOfPlayer(Array.from({ length: cfg.players }, (_, p) => p).find((p) => teamOf(cfg, p) === t) ?? 0);
+
+function Meeple({ color, size = 18 }: { color: { fill: string; stroke: string; name: string }; size?: number }) {
+  return (
+    <svg className="meeple" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={`Cor ${color.name}`}>
+      <title>{`Cor ${color.name}`}</title>
+      <circle cx="12" cy="5.6" r="3.6" fill={color.fill} stroke={color.stroke} strokeWidth="1.2" />
+      <path d="M12 10C9 10 7.5 10.8 5 11 2.8 11.2 2 12.2 2 13.3c0 1.2 1 1.9 2.8 2.5 1.5.5 2.5.9 2 2.2L5 21.5h5L12 19l2 2.5h5l-1.8-3.5c-.5-1.3.5-1.7 2-2.2 1.8-.6 2.8-1.3 2.8-2.5 0-1.1-.8-2.1-3-2.3C16.5 10.8 15 10 12 10z"
+        fill={color.fill} stroke={color.stroke} strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function teamName(cfg: Config, t: number) {
   const members = Array.from({ length: cfg.players }, (_, p) => p).filter((p) => teamOf(cfg, p) === t);
   return members.map((p) => playerName(cfg, p)).join(' + ');
@@ -275,6 +297,7 @@ export function App() {
   const [log, setLog] = useState<string[]>([]);
   const [summaryOpen, setSummaryOpen] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [drawn, setDrawn] = useState<string[]>([]); // cartas que vieram da compra deste turno
 
   const start = (c: Config, level: BotLevel) => {
     setCfg(c);
@@ -295,6 +318,10 @@ export function App() {
       }
       setError('');
       setLog((l) => [describe(a, who), ...l].slice(0, 6));
+      if (cur.current === HUMAN && (a.type === 'drawDeck' || a.type === 'takeAll' || a.type === 'takeTop')) {
+        const before = new Set(cur.hands[HUMAN]!.map((c) => c.id));
+        setDrawn(r.state.hands[HUMAN]!.filter((c) => !before.has(c.id)).map((c) => c.id));
+      }
       return r.state;
     });
   }, []);
@@ -308,6 +335,11 @@ export function App() {
   }, [state, run, botLevel]);
 
   const handView = useMemo(() => (state ? sortHand(state.hands[HUMAN]!) : []), [state]);
+
+  // o destaque das cartas compradas vale só durante o turno do jogador
+  useEffect(() => {
+    if (state && (state.current !== HUMAN || state.phase === 'draw')) setDrawn((d) => (d.length ? [] : d));
+  }, [state]);
 
   // limpa seleção de cartas que saíram da mão
   useEffect(() => {
@@ -324,13 +356,20 @@ export function App() {
   const nTeams = teamCount(s.config);
   const toggle = (id: string) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
   const hintText = !myTurn
-    ? `Vez de ${playerName(s.config, s.current)}...`
+    ? 'Aguarde a jogada.'
     : s.phase === 'draw'
-      ? 'Sua vez: compre do monte, lixe 1 carta ou lixe o Mercado inteiro.'
+      ? 'Compre do monte, lixe 1 carta ou lixe o Mercado inteiro.'
       : s.mustUse
         ? 'Use a carta destacada (do Mercado) na sua primeira jogada.'
         : 'Selecione cartas para abrir um jogo ou adicionar a um jogo seu. Depois descarte 1 carta.';
   const handCount = s.hands[HUMAN]!.length;
+  // só os jogos que aceitam a seleção atual ficam destacados
+  const accepting = new Set<number>();
+  if (myTurn && s.phase === 'play' && selected.length > 0) {
+    for (const m of s.melds) {
+      if (m.team === myTeam && applyAction(s, { type: 'add', meldId: m.id, cardIds: selected }).ok) accepting.add(m.id);
+    }
+  }
 
   const discard = () => {
     if (selected.length !== 1) { setError('Selecione exatamente 1 carta para descartar'); return; }
@@ -344,7 +383,7 @@ export function App() {
         <span>Rodada {s.round + 1}/{s.config.maxRounds}</span>
         <div className="scores">
           {s.scores.map((v, t) => (
-            <span key={t} className={t === myTeam ? 'me' : ''}>{teamName(s.config, t)}: <b>{v}</b></span>
+            <span key={t} className={t === myTeam ? 'me' : ''}><Meeple color={colorOfTeam(s.config, t)} size={14} /> {teamName(s.config, t)}: <b>{v}</b></span>
           ))}
           <span className="goal">meta {s.config.target}</span>
         </div>
@@ -354,10 +393,20 @@ export function App() {
           : <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>}
       </header>
 
+      <section className={`turn-banner${myTurn ? ' mine' : ''}`} style={{ ['--pc' as string]: colorOfPlayer(s.current).tint }}>
+        <Meeple color={colorOfPlayer(s.current)} size={26} />
+        <div className="tb-text">
+          <b>{myTurn ? 'Sua vez' : `Vez de ${playerName(s.config, s.current)}`}</b>
+          <span>{hintText}</span>
+          {error && <span className="error">{error}</span>}
+          {msg && <span>{msg}</span>}
+        </div>
+      </section>
+
       <section className="opponents">
         {Array.from({ length: s.config.players }, (_, p) => p).filter((p) => p !== HUMAN).map((p) => (
           <div key={p} className={`opp${s.current === p ? ' active' : ''}`}>
-            <div className="name">{playerName(s.config, p)}{teamCount(s.config) < s.config.players && teamOf(s.config, p) === myTeam ? ' (parceiro)' : ''}</div>
+            <div className="name"><Meeple color={colorOfPlayer(p)} size={18} /> {playerName(s.config, p)}{teamCount(s.config) < s.config.players && teamOf(s.config, p) === myTeam ? ' (parceiro)' : ''}</div>
             <div>{s.hands[p]!.length} cartas</div>
             <div className="mini">
               <img src={img(`tax${s.tax[p]}`)} alt="Imposto" title={`Imposto: ${TAX_PENALTY[s.tax[p]!]}`} />
@@ -434,14 +483,14 @@ export function App() {
 
       <section className="melds">
         {Array.from({ length: nTeams }, (_, t) => t).map((t) => (
-          <div key={t} className="team-melds">
-            <h4>{t === myTeam ? 'Seus jogos' : `Jogos de ${teamName(s.config, t)}`}</h4>
+          <div key={t} className={`team-melds${s.current !== undefined && teamOf(s.config, s.current) === t ? ' turn' : ''}`}
+            style={{ ['--pc' as string]: colorOfTeam(s.config, t).tint, ['--pcs' as string]: colorOfTeam(s.config, t).stroke }}>
+            <h4><Meeple color={colorOfTeam(s.config, t)} size={20} />{t === myTeam ? 'Seus jogos' : `Jogos de ${teamName(s.config, t)}`}</h4>
             {s.melds.filter((m) => m.team === t).length === 0 && <div className="none">nenhum jogo</div>}
             <div className="meld-list">
               {s.melds.filter((m) => m.team === t).map((m) => (
-                <MeldView key={m.id} meld={m} canAdd={t === myTeam && myTurn && s.phase === 'play' && selected.length > 0}
-                  onClick={t === myTeam && myTurn && s.phase === 'play' && selected.length > 0
-                    ? () => run({ type: 'add', meldId: m.id, cardIds: selected }) : undefined} />
+                <MeldView key={m.id} meld={m} canAdd={accepting.has(m.id)}
+                  onClick={accepting.has(m.id) ? () => run({ type: 'add', meldId: m.id, cardIds: selected }) : undefined} />
               ))}
             </div>
           </div>
@@ -449,9 +498,6 @@ export function App() {
       </section>
 
       <section className="status">
-        <div className={`hint${myTurn ? ' mine' : ''}`}>{hintText}</div>
-        {error && <div className="error">{error}</div>}
-        {msg && <div className="hint">{msg}</div>}
         <div className="log">{log.map((l, i) => <div key={i}>{l}</div>)}</div>
       </section>
 
@@ -469,7 +515,7 @@ export function App() {
         </div>
         <div className="hand">
           {handView.map((c) => (
-            <CardView key={c.id} card={c} selected={selected.includes(c.id)} hint={s.mustUse === c.id}
+            <CardView key={c.id} card={c} selected={selected.includes(c.id)} hint={s.mustUse === c.id || drawn.includes(c.id)}
               onClick={myTurn && s.phase === 'play' ? () => toggle(c.id) : undefined} />
           ))}
         </div>

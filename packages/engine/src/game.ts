@@ -244,6 +244,15 @@ function removeFromHand(s: GameState, p: number, cards: Card[]) {
   s.hands[p] = s.hands[p]!.filter((c) => !ids.has(c.id));
 }
 
+/** Se a mão do jogador ficar vazia agora, ele consegue Capitalizar ou Liquidar? */
+export function canEmptyHand(s: GameState, p: number): boolean {
+  const team = teamOf(s.config, p);
+  if (!s.capitalized[team] && s.dividends.some((d) => !d.taken && (d.owner === team || d.owner === null))) return true;
+  return s.dividends.every((d) => d.taken) && meetsLiquidar(s, team);
+}
+
+const EMPTY_HAND_ERROR = 'Jogada bloqueada: você ficaria sem cartas sem poder Capitalizar ou Liquidar';
+
 /** Trata mão vazia após jogar: Capitalizar, Liquidar ou recusa. */
 function handleEmptyHand(s: GameState, p: number): string | null {
   if (s.hands[p]!.length > 0) return null;
@@ -350,6 +359,8 @@ export function applyAction(state: GameState, action: Action): Result {
       }
       removeFromHand(s, p, picked);
       s.mustUse = null;
+      // Sobrar 1 carta só leva a esvaziar a mão (jogá-la ou descartá-la): exige poder Capitalizar ou Liquidar
+      if (s.hands[p]!.length <= 1 && !canEmptyHand(s, p)) return fail(EMPTY_HAND_ERROR);
       const err = handleEmptyHand(s, p);
       if (err) return fail(err);
       return { ok: true, state: s };
@@ -359,6 +370,7 @@ export function applyAction(state: GameState, action: Action): Result {
       if (s.mustUse) return fail('Use a carta do Mercado antes de descartar');
       const card = hand.find((c) => c.id === action.cardId);
       if (!card) return fail('Carta não está na sua mão');
+      if (hand.length === 1 && !canEmptyHand(s, p)) return fail(EMPTY_HAND_ERROR);
       removeFromHand(s, p, [card]);
       s.market.push(card);
       if (!s.taxedThisTurn && s.hands[p]!.length >= TAX_THRESHOLD) s.tax[p] = Math.min(5, s.tax[p]! + 1);

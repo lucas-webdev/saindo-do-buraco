@@ -67,7 +67,17 @@ button.ghost { background: transparent; }
 .card.empty { background: transparent; border: 2px dashed #ffffff44; box-shadow: none; color: #ffffff77; }
 
 .melds { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
-.team-melds { background: #00000026; border-radius: 10px; padding: 8px 10px; min-height: 90px; }
+.team-melds { background: rgba(var(--pc, 0,0,0), .22); border: 2px solid rgba(var(--pc, 255,255,255), .55); border-left-width: 6px; border-radius: 10px; padding: 8px 10px; min-height: 90px; }
+.team-melds.turn { box-shadow: 0 0 0 2px #f2c14e88; }
+.team-melds h4 { display: flex; align-items: center; gap: 6px; }
+.meeple { flex: none; vertical-align: middle; filter: drop-shadow(0 1px 1px #0008); }
+.turn-banner { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #0b2a20ee; border: 2px solid rgba(var(--pc), .7); backdrop-filter: blur(4px); }
+.turn-banner.mine { border-color: var(--gold); box-shadow: 0 0 0 2px #f2c14e55; }
+.tb-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; }
+.tb-text b { font-size: 15px; }
+.turn-banner.mine .tb-text b { color: var(--gold); }
+.tb-text .error { color: var(--danger); font-weight: 600; }
+.opp .name { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .team-melds h4 { margin: 0 0 6px; font-size: 14px; opacity: 0.9; }
 .none { opacity: 0.5; font-size: 13px; }
 .meld-list { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -185,3 +195,4 @@ a.btn.ghost { background: transparent; }
   .modal.help dl { grid-template-columns: 1fr; gap: 0; }
   .modal.help dd { margin-bottom: 8px; }
 }
+.scores span { white-space: nowrap; }
