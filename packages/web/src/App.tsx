@@ -84,7 +84,7 @@ const LINK_BTN = cx(LINK_BASE, 'border-[#ffffff33] bg-[#ffffff14] text-ink hover
 const LINK_GHOST = cx(LINK_BASE, 'border-[#ffffff33] bg-transparent text-ink hover:bg-[#ffffff26]');
 const LINK_PRIMARY = cx(LINK_BASE, 'border-gold bg-gold font-bold text-[#2a2200] hover:bg-[#ffd36e]');
 
-const MODAL = 'modal relative max-h-[92vh] w-full max-w-[560px] overflow-auto rounded-[14px] border border-[#ffffff33] bg-[#12251e] p-5';
+const MODAL = 'modal relative max-h-[90dvh] w-full max-w-[560px] overflow-auto rounded-[14px] border border-[#ffffff33] bg-[#12251e] p-5';
 const CLOSE_BTN = 'absolute right-2 top-2 size-[34px] rounded-full !p-0 text-[22px] leading-none';
 const TOTAL_ROW = 'font-extrabold text-gold';
 
@@ -282,8 +282,8 @@ const MODES: Config[] = [defaultConfig(2), defaultConfig(3), defaultConfig(4), d
 function RulesModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<RulesTab>('objetivo');
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] p-3 text-left" onClick={onClose}>
-      <div className={cx(MODAL, 'help !max-w-[560px]')} role="dialog" aria-modal="true" aria-label="Regras do jogo" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] px-3 py-[max(1.5rem,env(safe-area-inset-top))] text-left" onClick={onClose}>
+      <div className={cx(MODAL, 'help flex flex-col !overflow-hidden !max-h-[min(90dvh,calc(100dvh-3rem))] !max-w-[560px]')} role="dialog" aria-modal="true" aria-label="Regras do jogo" onClick={(e) => e.stopPropagation()}>
         <button className={CLOSE_BTN} aria-label="Fechar regras" onClick={onClose}>×</button>
         <h2>Regras do jogo</h2>
 
@@ -295,6 +295,7 @@ function RulesModal({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
+        <div key={tab} className="-mr-2 min-h-0 flex-1 overflow-y-auto pb-2 pr-2">
         {tab === 'objetivo' && (
           <div className="grid gap-2">
             <HCard name="A ideia">Forme jogos com as moedas, some pontos a cada rodada e chegue primeiro à meta. Cartas paradas na mão e impostos tiram pontos.</HCard>
@@ -381,6 +382,7 @@ function RulesModal({ onClose }: { onClose: () => void }) {
             </section>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
@@ -389,8 +391,8 @@ function RulesModal({ onClose }: { onClose: () => void }) {
 function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
   const [tab, setTab] = useState<HelpTab>('turno');
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] p-3" onClick={onClose}>
-      <div className={cx(MODAL, 'help !max-w-[560px]')} role="dialog" aria-modal="true" aria-label="Ajuda do jogo" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] px-3 py-[max(1.5rem,env(safe-area-inset-top))]" onClick={onClose}>
+      <div className={cx(MODAL, 'help flex flex-col !overflow-hidden !max-h-[min(90dvh,calc(100dvh-3rem))] !max-w-[560px]')} role="dialog" aria-modal="true" aria-label="Ajuda do jogo" onClick={(e) => e.stopPropagation()}>
         <button className={CLOSE_BTN} aria-label="Fechar ajuda" onClick={onClose}>×</button>
         <h2>Lembrete rápido</h2>
 
@@ -402,6 +404,7 @@ function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
           ))}
         </div>
 
+        <div key={tab} className="-mr-2 min-h-0 flex-1 overflow-y-auto pb-2 pr-2">
         {tab === 'turno' && (
           <div className="grid gap-4">
             <ol className="m-0 grid list-none gap-3.5 p-0">
@@ -465,6 +468,7 @@ function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
             <HCard name="Dividendo">Monte fechado de 10 cartas. Quem fica sem cartas pega um (Capitalizar).</HCard>
           </div>
         </details>
+        </div>
       </div>
     </div>
   );
