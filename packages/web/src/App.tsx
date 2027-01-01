@@ -405,7 +405,11 @@ export function App() {
   const myTurn = s.current === HUMAN && (s.phase === 'draw' || s.phase === 'play');
   const myTeam = teamOf(s.config, HUMAN);
   const nTeams = teamCount(s.config);
-  const toggle = (id: string) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  // o destaque das cartas compradas some na primeira interação com a mão, para não se confundir com a seleção
+  const toggle = (id: string) => {
+    setDrawn([]);
+    setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  };
   const hintText = !myTurn
     ? 'Aguarde a jogada.'
     : s.phase === 'draw'
