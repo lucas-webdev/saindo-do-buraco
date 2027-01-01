@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import NumberFlow from '@number-flow/react';
 import {
   applyAction, botAction, type BotLevel, classify, defaultConfig, isMandatory, isPerfeito, liquidarRule, newGame, nextRound, sizeBonus, teamCount, teamOf,
   TAX_PENALTY, TAX_THRESHOLD,
@@ -27,7 +29,7 @@ const PLAYER_COLORS = [
   { name: 'branco', fill: '#f5f5f0', stroke: '#9a9a90', tint: '245,245,240' },
   { name: 'preto', fill: '#1d1d1f', stroke: '#8a8a8f', tint: '20,20,22' },
   { name: 'marrom', fill: '#8b5a2b', stroke: '#d2a679', tint: '139,90,43' },
-  { name: 'cinza', fill: '#8e9399', stroke: '#d5d8dc', tint: '142,147,153' },
+  { name: 'cinza', fill: '#5f646c', stroke: '#c3c8ce', tint: '95,100,108' },
 ] as const;
 const colorOfPlayer = (p: number) => PLAYER_COLORS[p % PLAYER_COLORS.length]!;
 const colorOfTeam = (cfg: Config, t: number) =>
@@ -71,6 +73,46 @@ function CardView({
   );
 }
 
+const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean).join(' ');
+
+// variantes de botão (o estilo base de <button> fica no styles.css)
+const BTN_PRIMARY = 'bg-gold text-[#2a2200] border-gold font-bold enabled:hover:bg-[#ffd36e]';
+const BTN_GHOST = 'bg-transparent enabled:hover:bg-[#ffffff26]';
+const BTN_TINY = 'px-2 py-[3px] text-[12px]';
+const LINK_BASE = 'inline-flex items-center rounded-lg border px-[14px] py-2 no-underline';
+const LINK_BTN = cx(LINK_BASE, 'border-[#ffffff33] bg-[#ffffff14] text-ink hover:bg-[#ffffff26]');
+const LINK_GHOST = cx(LINK_BASE, 'border-[#ffffff33] bg-transparent text-ink hover:bg-[#ffffff26]');
+const LINK_PRIMARY = cx(LINK_BASE, 'border-gold bg-gold font-bold text-[#2a2200] hover:bg-[#ffd36e]');
+
+const MODAL = 'modal relative max-h-[92vh] w-full max-w-[560px] overflow-auto rounded-[14px] border border-[#ffffff33] bg-[#12251e] p-5';
+const CLOSE_BTN = 'absolute right-2 top-2 size-[34px] rounded-full !p-0 text-[22px] leading-none';
+const TOTAL_ROW = 'font-extrabold text-gold';
+
+const BADGE = 'rounded-full px-1.5 py-px text-[10px] font-bold';
+const BADGE_GOLD = 'bg-gold text-[#2a2200]';
+const BADGE_SILVER = 'bg-[#cfd8dc] text-[#1c2a30]';
+
+const PILE = 'pile flex flex-col items-center gap-1 rounded-[10px] p-1.5';
+// mão: uma linha com rolagem no desktop, várias linhas sem rolagem no celular
+const HAND = 'hand flex min-h-[140px] gap-1.5 overflow-x-auto px-1 pb-1.5 pt-[18px] [&_.card]:flex-none '
+  + 'max-[640px]:grid max-[640px]:min-h-0 max-[640px]:grid-cols-[repeat(auto-fill,minmax(54px,1fr))] max-[640px]:gap-x-1.5 max-[640px]:gap-y-5 '
+  + 'max-[640px]:overflow-x-visible max-[640px]:px-0.5 max-[640px]:pb-1.5 max-[640px]:pt-5 '
+  + 'max-[640px]:[&_.card]:w-full';
+
+const NO_GROUPING = { useGrouping: false } as const;
+
+/** Número que anima de um valor para outro (ex.: placar ao fim da rodada). */
+function Points({ value }: { value: number }) {
+  return <NumberFlow value={value} format={NO_GROUPING} />;
+}
+
+/** Mostra o placar anterior e, logo depois, o novo, para o jogador ver quanto a rodada rendeu. */
+function PointsFrom({ from, to }: { from: number; to: number }) {
+  const [v, setV] = useState(from);
+  useEffect(() => { const t = setTimeout(() => setV(to), 350); return () => clearTimeout(t); }, [to]);
+  return <Points value={v} />;
+}
+
 const SUIT_SYM = { R: 'R$', D: '$', E: '€', L: '£', Y: '¥' } as const;
 
 const MARKET_ROW_AT = 10; // acima disso o Mercado passa a ser mostrado em linhas
@@ -93,12 +135,13 @@ function MiniCard({ card, variant, onClick, top }: { card: Card; variant: 'row' 
   const sym = SUIT_SYM[card.suit];
   const val = card.value === 'X' ? 'X' : card.value;
   return (
-    <div className={`mini ${variant} s-${card.suit}${top ? ' top' : ''}${onClick ? ' clickable' : ''}`}
+    <m.div className={`mini ${variant} s-${card.suit}${top ? ' top' : ''}${onClick ? ' clickable' : ''}`}
+      initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.18, ease: 'easeOut' }}
       role="img" aria-label={cardLabel(card)} title={cardLabel(card)} onClick={onClick}>
       <BagIcon sym={sym} />
       <b className="mv">{val}</b>
       <i className="mst">{star ? '★' : ''}</i>
-    </div>
+    </m.div>
   );
 }
 
@@ -106,15 +149,15 @@ function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void;
   const kind = classify(meld.cards);
   const sorted = sortHand(meld.cards);
   return (
-    <div className={`meld${canAdd ? ' droppable' : ''}`} onClick={onClick}>
-      <div className="meld-tag">
+    <div className={cx('rounded-lg border px-1.5 pb-1.5 pt-1', canAdd ? 'cursor-pointer border-gold bg-[#f2c14e22]' : 'border-transparent')} onClick={onClick}>
+      <div className="mb-[3px] flex items-center gap-1.5 text-[11px]">
         {SUIT_NAME[meld.suit]}
-        {kind === 'completo' && <span className="badge gold">Completo +100</span>}
-        {kind === 'fundo' && <span className="badge silver">Fundo +50</span>}
-        {isPerfeito(meld.cards) && <span className="badge gold" title="Tem as 4 obrigatórias: libera o Liquidar">Perfeito</span>}
-        {sizeBonus(meld.cards) > 0 && <span className="badge silver">+{sizeBonus(meld.cards)} tamanho</span>}
+        {kind === 'completo' && <span className={cx(BADGE, BADGE_GOLD)}>Completo +100</span>}
+        {kind === 'fundo' && <span className={cx(BADGE, BADGE_SILVER)}>Fundo +50</span>}
+        {isPerfeito(meld.cards) && <span className={cx(BADGE, BADGE_GOLD)} title="Tem as 4 obrigatórias: libera o Liquidar">Perfeito</span>}
+        {sizeBonus(meld.cards) > 0 && <span className={cx(BADGE, BADGE_SILVER)}>+{sizeBonus(meld.cards)} tamanho</span>}
       </div>
-      <div className="meld-cards">
+      <div className="flex">
         {sorted.map((c) => <MiniCard key={c.id} card={c} variant="stack" />)}
       </div>
     </div>
@@ -123,8 +166,8 @@ function MeldView({ meld, onClick, canAdd }: { meld: Meld; onClick?: () => void;
 
 function DividendView({ d, label }: { d: GameState['dividends'][number]; label: string }) {
   return (
-    <div className={`dividend${d.taken ? ' taken' : ''}`}>
-      <div className="pile-meta">Dividendo ({label})</div>
+    <div className={cx('dividend flex flex-col items-center gap-1 rounded-[10px] p-1.5', d.taken && 'opacity-[.55]')}>
+      <div className="text-[12px] opacity-[.85]">Dividendo ({label})</div>
       {d.taken
         ? <div className="card empty">pego</div>
         : <div className="card back div"><span>Fechado</span><b>{d.cards.length}</b></div>}
@@ -139,36 +182,36 @@ function Setup({ onStart }: { onStart: (cfg: Config, level: BotLevel) => void })
   const [level, setLevel] = useState<BotLevel>('medio');
   const [teams, setTeams] = useState(false);
   return (
-    <div className="setup">
-      <h1>Saindo do Buraco</h1>
-      <p className="sub">Jogo de cartas inspirado em Buraco. Quatro rodadas para sair do buraco.</p>
-      <div className="coins">
+    <div className="mx-auto flex max-w-[520px] flex-col items-center gap-[14px] px-4 py-8 text-center">
+      <h1 className="m-0 text-[40px] tracking-[.5px] max-[640px]:text-[32px]">Saindo do Buraco</h1>
+      <p className="m-0 opacity-80">Jogo de cartas inspirado em Buraco. Quatro rodadas para sair do buraco.</p>
+      <div className="flex gap-2 [&_img]:w-[70px] [&_img]:rounded-md [&_img]:shadow-[0_3px_8px_#0006]">
         {(['R', 'D', 'E', 'L'] as const).map((s) => <img key={s} src={img(`${s}100`)} alt={SUIT_NAME[s]} />)}
         <CardView card={{ id: 'Y100-0', suit: 'Y', value: 100 }} />
       </div>
       <h3>Jogadores</h3>
-      <div className="choices">
+      <div className="flex flex-wrap justify-center gap-2">
         {([2, 3, 4] as const).map((n) => (
-          <button key={n} className={players === n ? 'on' : ''} onClick={() => { setPlayers(n); if (n !== 4) setTeams(false); }}>
+          <button key={n} className={players === n ? BTN_PRIMARY : ''} onClick={() => { setPlayers(n); if (n !== 4) setTeams(false); }}>
             {n} jogadores
           </button>
         ))}
       </div>
       {players === 4 && (
-        <label className="check">
+        <label className="flex items-center gap-2">
           <input type="checkbox" checked={teams} onChange={(e) => setTeams(e.target.checked)} />
           Em dupla (você e o Bot 2 contra Bot 1 e Bot 3)
         </label>
       )}
       <h3>Nível dos bots</h3>
-      <div className="choices">
+      <div className="flex flex-wrap justify-center gap-2">
         {([['facil', 'Fácil'], ['medio', 'Médio']] as const).map(([k, label]) => (
-          <button key={k} className={level === k ? 'on' : ''} onClick={() => setLevel(k)}>{label}</button>
+          <button key={k} className={level === k ? BTN_PRIMARY : ''} onClick={() => setLevel(k)}>{label}</button>
         ))}
       </div>
-      <button className="primary" onClick={() => onStart(defaultConfig(players, teams), level)}>Jogar contra bots</button>
-      <details className="rules">
-        <summary>Resumo das regras</summary>
+      <button className={BTN_PRIMARY} onClick={() => onStart(defaultConfig(players, teams), level)}>Jogar contra bots</button>
+      <details className="max-w-[480px] text-left text-[14px] opacity-90">
+        <summary className="cursor-pointer">Resumo das regras</summary>
         <ul>
           <li>Cada turno: comprar, jogar e descartar. Você pode comprar do monte, lixar 1 do Mercado (usar na hora) ou lixar a pilha toda.</li>
           <li>Abrir jogo: 3+ cartas da mesma moeda, valores diferentes. Na primeira vez de cada moeda, precisa de uma obrigatória (estrela) ou Coringa. O Coringa só vale na própria moeda.</li>
@@ -201,20 +244,20 @@ function modeName(cfg: Config) {
 
 function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal help" role="dialog" aria-modal="true" aria-label="Ajuda do jogo" onClick={(e) => e.stopPropagation()}>
-        <button className="close" aria-label="Fechar ajuda" onClick={onClose}>×</button>
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] p-3" onClick={onClose}>
+      <div className={cx(MODAL, 'help !max-w-[640px]')} role="dialog" aria-modal="true" aria-label="Ajuda do jogo" onClick={(e) => e.stopPropagation()}>
+        <button className={CLOSE_BTN} aria-label="Fechar ajuda" onClick={onClose}>×</button>
         <h2>Ajuda rápida</h2>
 
         <h3>Como acaba</h3>
-        <ul className="plain">
+        <ul className="m-0 grid gap-1.5 pl-[18px] text-[14px]">
           <li><b>Liquidar ({modeName(cfg)}):</b> com os Dividendos já usados, quem ficar sem cartas encerra a rodada se o time tiver {liquidarText(cfg)}. Vale +50.</li>
           <li><b>Monte acabou:</b> a rodada termina sem Liquidar.</li>
           <li><b>Fim de jogo:</b> ao fim da rodada em que algum time chega a {cfg.target} pontos ou mais ({modeName(cfg)}), ou ao fim da rodada {cfg.maxRounds}, o que vier primeiro. Vence quem tiver a maior pontuação. Empate no topo: joga mais uma rodada.</li>
         </ul>
 
         <h3>Quem começa a rodada</h3>
-        <ul className="plain">
+        <ul className="m-0 grid gap-1.5 pl-[18px] text-[14px]">
           <li>1ª rodada: um jogador sorteado.</li>
           <li>Demais rodadas: quem está perdendo. Em empate entre dois, começa quem não começou a anterior. Em empate triplo, o jogador à esquerda de quem começou a anterior. Em dupla, o parceiro do time perdedor mais à esquerda de quem começou.</li>
         </ul>
@@ -236,7 +279,7 @@ function HelpModal({ cfg, onClose }: { cfg: Config; onClose: () => void }) {
         </dl>
 
         <h3>Pontuação da rodada</h3>
-        <p className="sub">Completo +100 · Fundo +50 · carta na mesa +5 · bônus de tamanho · Carteira · Liquidar +50 · carta na mão −5 · sem Dividendo −25 · Imposto.</p>
+        <p className="m-0 opacity-80">Completo +100 · Fundo +50 · carta na mesa +5 · bônus de tamanho · Carteira · Liquidar +50 · carta na mão −5 · sem Dividendo −25 · Imposto.</p>
       </div>
     </div>
   );
@@ -247,11 +290,11 @@ function RoundSummary({ s, onNext, onQuit, onClose }: { s: GameState; onNext: ()
   const cfg = s.config;
   const over = s.phase === 'gameOver';
   return (
-    <div className="overlay">
-      <div className="modal">
-        {over && <button className="close" aria-label="Fechar placar" title="Fechar para ver a mesa" onClick={onClose}>×</button>}
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#000a] p-3">
+      <m.div className={MODAL} initial={{ opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+        {over && <button className={CLOSE_BTN} aria-label="Fechar placar" title="Fechar para ver a mesa" onClick={onClose}>×</button>}
         <h2>{over ? (s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(cfg, s.winner)} venceu`) : 'Fim da rodada'}</h2>
-        <p className="sub">
+        <p className="m-0 opacity-80">
           {r.reason === 'liquidar' ? `${teamName(cfg, r.liquidatedBy!)} liquidou a rodada.` : 'O monte acabou.'}
         </p>
         <table>
@@ -270,19 +313,19 @@ function RoundSummary({ s, onNext, onQuit, onClose }: { s: GameState; onNext: ()
               ['Imposto', (x: typeof r.teams[number]) => x.tax],
               ['Total da rodada', (x: typeof r.teams[number]) => x.total],
             ] as const).map(([label, f]) => (
-              <tr key={label} className={label === 'Total da rodada' ? 'total' : ''}>
+              <tr key={label} className={label === 'Total da rodada' ? TOTAL_ROW : ''}>
                 <td>{label}</td>{r.teams.map((x, t) => <td key={t}>{f(x)}</td>)}
               </tr>
             ))}
-            <tr className="total"><td>Placar geral</td>{s.scores.map((v, t) => <td key={t}>{v}</td>)}</tr>
+            <tr className={TOTAL_ROW}><td>Placar geral</td>{s.scores.map((v, t) => <td key={t}><PointsFrom from={v - r.teams[t]!.total} to={v} /></td>)}</tr>
           </tbody>
         </table>
-        <div className="row">
-          {!over && <button className="primary" onClick={onNext}>Próxima rodada</button>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {!over && <button className={BTN_PRIMARY} onClick={onNext}>Próxima rodada</button>}
           <button onClick={onQuit}>{over ? 'Novo jogo' : 'Abandonar'}</button>
-          {over && <a className="btn" href={HUB_URL}>Sair</a>}
+          {over && <a className={LINK_BTN} href={HUB_URL}>Sair</a>}
         </div>
-      </div>
+      </m.div>
     </div>
   );
 }
@@ -377,38 +420,39 @@ export function App() {
   };
 
   return (
-    <div className="table">
-      <header className="bar">
+    <div className="mx-auto flex min-h-full max-w-[1100px] flex-col gap-2.5 px-2.5 pb-4 pt-2">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-[#ffffff22] px-1 py-1.5">
         <strong>Saindo do Buraco</strong>
         <span>Rodada {s.round + 1}/{s.config.maxRounds}</span>
-        <div className="scores">
+        <div className="flex flex-1 flex-wrap gap-x-3.5 gap-y-1 [&_span]:whitespace-nowrap">
           {s.scores.map((v, t) => (
-            <span key={t} className={t === myTeam ? 'me' : ''}><Meeple color={colorOfTeam(s.config, t)} size={14} /> {teamName(s.config, t)}: <b>{v}</b></span>
+            <span key={t} className={t === myTeam ? 'text-gold' : ''}><Meeple color={colorOfTeam(s.config, t)} size={14} /> {teamName(s.config, t)}: <b><Points value={v} /></b></span>
           ))}
-          <span className="goal">meta {s.config.target}</span>
+          <span className="opacity-60">meta {s.config.target}</span>
         </div>
-        <button className="help-btn" aria-label="Abrir ajuda" title="Ajuda: nomenclatura e fim de jogo" onClick={() => setHelpOpen(true)}>?</button>
+        <button className="size-[34px] flex-none rounded-full border-2 border-gold bg-transparent p-0 text-[18px] font-extrabold leading-none text-gold hover:bg-[#ffffff18]" aria-label="Abrir ajuda" title="Ajuda: nomenclatura e fim de jogo" onClick={() => setHelpOpen(true)}>?</button>
         {s.phase === 'gameOver'
-          ? <a className="btn ghost" href={HUB_URL}>Página inicial</a>
-          : <button className="ghost" onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>}
+          ? <a className={LINK_GHOST} href={HUB_URL}>Página inicial</a>
+          : <button className={BTN_GHOST} onClick={() => { if (confirm('Abandonar a partida?')) { setCfg(null); setState(null); } }}>Sair</button>}
       </header>
 
-      <section className={`turn-banner${myTurn ? ' mine' : ''}`} style={{ ['--pc' as string]: colorOfPlayer(s.current).tint }}>
+      <section className={cx('sticky top-0 z-[5] flex items-center gap-2.5 rounded-[10px] border-2 bg-[#0b2a20ee] px-3 py-2 backdrop-blur', myTurn ? 'border-gold shadow-[0_0_0_2px_#f2c14e55]' : 'border-[rgba(var(--pc),.7)]')} style={{ ['--pc' as string]: colorOfPlayer(s.current).tint }}>
         <Meeple color={colorOfPlayer(s.current)} size={26} />
-        <div className="tb-text">
-          <b>{myTurn ? 'Sua vez' : `Vez de ${playerName(s.config, s.current)}`}</b>
+        <m.div key={s.current + ':' + s.phase + ':' + s.round} className="flex min-w-0 flex-col gap-0.5 text-[14px]"
+          initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+          <b className={cx('text-[15px]', myTurn && 'text-gold')}>{myTurn ? 'Sua vez' : `Vez de ${playerName(s.config, s.current)}`}</b>
           <span>{hintText}</span>
-          {error && <span className="error">{error}</span>}
+          {error && <span className="font-semibold text-danger">{error}</span>}
           {msg && <span>{msg}</span>}
-        </div>
+        </m.div>
       </section>
 
-      <section className="opponents">
+      <section className="flex flex-wrap justify-center gap-2.5">
         {Array.from({ length: s.config.players }, (_, p) => p).filter((p) => p !== HUMAN).map((p) => (
-          <div key={p} className={`opp${s.current === p ? ' active' : ''}`}>
-            <div className="name"><Meeple color={colorOfPlayer(p)} size={18} /> {playerName(s.config, p)}{teamCount(s.config) < s.config.players && teamOf(s.config, p) === myTeam ? ' (parceiro)' : ''}</div>
+          <div key={p} className={cx('min-w-[130px] rounded-[10px] border bg-black/20 px-3.5 py-2 text-center text-[14px]', s.current === p ? 'border-gold shadow-[0_0_0_2px_#f2c14e55]' : 'border-[#ffffff1a]')}>
+            <div className="flex items-center justify-center gap-1 font-bold"><Meeple color={colorOfPlayer(p)} size={18} /> {playerName(s.config, p)}{teamCount(s.config) < s.config.players && teamOf(s.config, p) === myTeam ? ' (parceiro)' : ''}</div>
             <div>{s.hands[p]!.length} cartas</div>
-            <div className="mini">
+            <div className="flex min-h-9 items-center justify-center gap-1.5 text-[12px] [&_img]:w-[26px] [&_img]:rounded-[3px]">
               <img src={img(`tax${s.tax[p]}`)} alt="Imposto" title={`Imposto: ${TAX_PENALTY[s.tax[p]!]}`} />
               <span>{s.capitalized[teamOf(s.config, p)] ? 'Capitalizou' : ''}</span>
             </div>
@@ -416,14 +460,14 @@ export function App() {
         ))}
       </section>
 
-      <section className="center">
-        <div className="pile">
+      <section className="flex flex-wrap items-start justify-center gap-3.5 py-1">
+        <div className={PILE}>
           <div className={`card back${myTurn && s.phase === 'draw' ? ' clickable' : ''}`}
             onClick={() => myTurn && s.phase === 'draw' && run({ type: 'drawDeck' })}>
             <span>Monte</span><b>{s.deck.length}</b>
           </div>
         </div>
-        <div className={`pile market${s.market.length > MARKET_ROW_AT ? ' wide' : ''}`}>
+        <div className={cx(PILE, 'market', s.market.length > MARKET_ROW_AT && 'wide')}>
           {s.market.length > MARKET_ROW_AT
             ? (
               // muitas cartas: linhas laterais como nos jogos, na ordem em que foram jogadas; o topo é a última carta
@@ -455,15 +499,15 @@ export function App() {
               </div>
             )
             : <div className="card empty">vazio</div>}
-          <div className="pile-meta">Mercado ({s.market.length})</div>
+          <div className="text-[12px] opacity-[.85]">Mercado ({s.market.length})</div>
           {myTurn && s.phase === 'draw' && s.market.length > 0 && (
-            <button className="tiny" onClick={() => run({ type: 'takeAll' })}
+            <button className={BTN_TINY} onClick={() => run({ type: 'takeAll' })}
               title={s.hands[HUMAN]!.length + s.market.length >= TAX_THRESHOLD ? 'Sua mão ficaria com o limite de Imposto estourado' : undefined}>
               Lixar tudo{s.hands[HUMAN]!.length + s.market.length >= TAX_THRESHOLD ? ' (Imposto)' : ''}
             </button>
           )}
           {myTurn && s.phase === 'play' && !s.mustUse && (
-            <button className="tiny" onClick={() => discard()}>Descartar aqui</button>
+            <button className={BTN_TINY} onClick={() => discard()}>Descartar aqui</button>
           )}
         </div>
         {s.dividends.map((d, i) => (
@@ -473,21 +517,21 @@ export function App() {
       </section>
 
       {s.phase === 'gameOver' && !summaryOpen && (
-        <section className="endbar">
-          <strong>{s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(s.config, s.winner)} venceu`}</strong>
+        <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-gold bg-black/20 px-3 py-2.5">
+          <strong className="flex-[1_1_200px] text-gold">{s.winner === null ? 'Empate' : `Fim de jogo: ${teamName(s.config, s.winner)} venceu`}</strong>
           <button onClick={() => setSummaryOpen(true)}>Ver placar</button>
           <button onClick={() => { setCfg(null); setState(null); }}>Novo jogo</button>
-          <a className="btn primary" href={HUB_URL}>Voltar à página inicial</a>
+          <a className={LINK_PRIMARY} href={HUB_URL}>Voltar à página inicial</a>
         </section>
       )}
 
-      <section className="melds">
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-2.5">
         {Array.from({ length: nTeams }, (_, t) => t).map((t) => (
-          <div key={t} className={`team-melds${s.current !== undefined && teamOf(s.config, s.current) === t ? ' turn' : ''}`}
+          <div key={t} className={cx('min-h-[90px] rounded-[10px] border-2 border-l-[6px] border-[rgba(var(--pc,255,255,255),.55)] bg-[rgba(var(--pc,0,0,0),.22)] px-2.5 py-2', teamOf(s.config, s.current) === t && 'shadow-[0_0_0_2px_#f2c14e88]')}
             style={{ ['--pc' as string]: colorOfTeam(s.config, t).tint, ['--pcs' as string]: colorOfTeam(s.config, t).stroke }}>
-            <h4><Meeple color={colorOfTeam(s.config, t)} size={20} />{t === myTeam ? 'Seus jogos' : `Jogos de ${teamName(s.config, t)}`}</h4>
-            {s.melds.filter((m) => m.team === t).length === 0 && <div className="none">nenhum jogo</div>}
-            <div className="meld-list">
+            <h4 className="mb-1.5 mt-0 flex items-center gap-1.5 text-[14px] opacity-90"><Meeple color={colorOfTeam(s.config, t)} size={20} />{t === myTeam ? 'Seus jogos' : `Jogos de ${teamName(s.config, t)}`}</h4>
+            {s.melds.filter((m) => m.team === t).length === 0 && <div className="text-[13px] opacity-50">nenhum jogo</div>}
+            <div className="flex flex-wrap gap-2.5">
               {s.melds.filter((m) => m.team === t).map((m) => (
                 <MeldView key={m.id} meld={m} canAdd={accepting.has(m.id)}
                   onClick={accepting.has(m.id) ? () => run({ type: 'add', meldId: m.id, cardIds: selected }) : undefined} />
@@ -497,30 +541,33 @@ export function App() {
         ))}
       </section>
 
-      <section className="status">
-        <div className="log">{log.map((l, i) => <div key={i}>{l}</div>)}</div>
+      <section className="flex flex-col gap-1 text-[14px]">
+        <div className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-[12px] opacity-60">{log.map((l, i) => <div key={i}>{l}</div>)}</div>
       </section>
 
-      <section className="hand-area">
-        <div className="hand-info">
-          <div className="hand-texts">
+      <section className="mt-auto rounded-xl bg-black/25 px-2.5 pb-3 pt-2">
+        <div className="mb-2 flex items-start justify-between gap-3 text-[13px]">
+          <div className="flex min-w-0 flex-col gap-1">
             <span>Sua mão: {handCount} cartas</span>
-            <span className="carteira">Carteira secreta: <b>{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
-            {handCount >= TAX_THRESHOLD && <span className="warn">{TAX_THRESHOLD}+ cartas avança o Imposto</span>}
+            <span>Carteira secreta: <b className="text-gold">{SUIT_NAME[s.carteira[myTeam]!]}</b> (Completo +50, Fundo +25)</span>
+            {handCount >= TAX_THRESHOLD && <span className="font-bold text-danger">{TAX_THRESHOLD}+ cartas avança o Imposto</span>}
           </div>
-          <div className={`tax-box${handCount >= TAX_THRESHOLD ? ' warn' : ''}`}>
-            <img src={img(`tax${s.tax[HUMAN]}`)} alt={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} title={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} className="taxbig" />
+          <div className={cx('flex flex-none flex-col items-center gap-[3px] text-[12px] font-bold', handCount >= TAX_THRESHOLD && 'text-danger')}>
+            <img src={img(`tax${s.tax[HUMAN]}`)} alt={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} title={`Imposto: ${TAX_PENALTY[s.tax[HUMAN]!]}`} className={cx('block aspect-[211/328] w-[calc(var(--card-w)*0.92)] rounded-lg shadow-[0_2px_6px_#0006]', handCount >= TAX_THRESHOLD && 'outline outline-2 outline-offset-1 outline-danger')} />
             <span>Imposto</span>
           </div>
         </div>
-        <div className="hand">
+        <div className={HAND}>
           {handView.map((c) => (
-            <CardView key={c.id} card={c} selected={selected.includes(c.id)} hint={s.mustUse === c.id || drawn.includes(c.id)}
-              onClick={myTurn && s.phase === 'play' ? () => toggle(c.id) : undefined} />
+            <m.div key={c.id} className="flex-none max-[640px]:w-full max-[640px]:max-w-[74px] max-[640px]:justify-self-center"
+              initial={{ opacity: 0, y: -28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}>
+              <CardView card={c} selected={selected.includes(c.id)} hint={s.mustUse === c.id || drawn.includes(c.id)}
+                onClick={myTurn && s.phase === 'play' ? () => toggle(c.id) : undefined} />
+            </m.div>
           ))}
         </div>
-        <div className="actions">
-          <button className="primary" disabled={!myTurn || s.phase !== 'play' || selected.length < 3}
+        <div className="mt-1.5 flex gap-2">
+          <button className={BTN_PRIMARY} disabled={!myTurn || s.phase !== 'play' || selected.length < 3}
             onClick={() => run({ type: 'meld', cardIds: selected })}>
             Abrir jogo ({selected.length})
           </button>
